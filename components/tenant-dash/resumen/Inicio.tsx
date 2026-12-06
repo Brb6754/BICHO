@@ -20,6 +20,7 @@ import {
   Megaphone,
   Package,
   ReceiptText,
+  ShoppingBag,
   Sparkles,
   Stamp,
   Tag,
@@ -68,12 +69,14 @@ const ICONO: Record<ClaveColor, LucideIcon> = {
   whatsapp: MessageCircle,
   boost: Zap,
   anticipos: Banknote,
+  pedidos: ShoppingBag,
 };
 
 // La cuadrícula va por USO: lo que se abre todos los días arriba, lo de
 // una vez al mes abajo, y lo que el plan no incluye siempre al final.
 const POR_USO: ClaveColor[] = [
   'agenda',
+  'pedidos',
   'caja',
   'regresan',
   'whatsapp',

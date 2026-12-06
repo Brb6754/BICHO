@@ -24,6 +24,7 @@ export const COLOR_MODULO = {
   whatsapp: '#25D366', // verde WhatsApp: el canal se reconoce por su color
   boost: '#A020F0', // violeta neón: de la familia de campaña, ningún otro módulo lo usa
   anticipos: '#00B85C', // verde dinero, el mismo de Caja: es cobrar
+  pedidos: '#0091FF', // azul cielo: vender productos, ningún otro módulo lo usa
 } as const;
 export const ACENTO_COPILOTO = '#00E5FF';
 
@@ -53,6 +54,7 @@ export type TileModulo = {
 // módulo lo prende y a qué sección lleva, sin el prefijo /t/{slug}.
 const TILES: { clave: ClaveColor; modulo: Modulo; label: string; ruta: string }[] = [
   { clave: 'agenda', modulo: 'reservas', label: 'Agenda', ruta: '/calendar' },
+  { clave: 'pedidos', modulo: 'pedidos', label: 'Pedidos', ruta: '/pedidos' },
   { clave: 'caja', modulo: 'caja', label: 'Caja', ruta: '/caja' },
   { clave: 'regresan', modulo: 'regresan', label: 'Clientes que regresan', ruta: '/regresan' },
   { clave: 'lealtad', modulo: 'lealtad', label: 'Lealtad', ruta: '/lealtad' },

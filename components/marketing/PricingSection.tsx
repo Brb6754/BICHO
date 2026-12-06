@@ -5,8 +5,8 @@ import { DotField } from './DotField';
 
 import { PLANES, PLAN_IDS, PRECIO_FUNDADOR_MXN, CUPO_FUNDADOR, type PlanId } from '@/lib/billing/planes';
 
-// Tres planes (decisión de Bruno, 2026-11-11): Esencial $299, Negocio $499
-// (destacado), Pro $799. Precios y contenido salen de lib/billing/planes.ts;
+// Cuatro planes: Esencial $299, Emprendedor $399 (dic 2026, citas o
+// pedidos), Negocio $499 (destacado), Pro $799. Precios y contenido salen de lib/billing/planes.ts;
 // aquí solo las líneas de venta. La confirmación y el recordatorio por
 // WhatsApp van en los tres; la recepcionista y Cotiza son extras aparte.
 const INCLUDED: Record<PlanId, string[]> = {
@@ -17,12 +17,20 @@ const INCLUDED: Record<PlanId, string[]> = {
     'Confirmación de cada cita por correo',
     'Tus clientes reagendan o cancelan solos',
   ],
+  emprendedor: [
+    'Tu página de citas o de pedidos (o las dos)',
+    'Catálogo con fotos, variantes y stock',
+    'Confirmación y recordatorio por WhatsApp',
+    'Caja: ventas, gastos y corte del día',
+    'Cotizaciones y Copiloto con IA',
+  ],
   negocio: [
     'Todo lo de Esencial',
     'Confirmación y recordatorio por WhatsApp',
     'Caja: ventas, gastos y corte del día',
     'Tarjeta de lealtad y clientes que regresan',
     'Inventario y comisiones por persona',
+    'Página de pedidos con catálogo y stock',
   ],
   pro: [
     'Todo lo de Negocio',
@@ -41,13 +49,13 @@ export function PricingSection() {
         <Reveal>
           <SectionOpener
             eyebrow="Precios"
-            title="Tres planes, sin letras chiquitas."
+            title="Cuatro planes, sin letras chiquitas."
             intro={`Guía RESICO y referidos van gratis en todos. Los 15 días de prueba no piden tarjeta, y los primeros ${CUPO_FUNDADOR} negocios que paguen Negocio se quedan en $${PRECIO_FUNDADOR_MXN} para siempre.`}
           />
         </Reveal>
 
         <Reveal delay={90}>
-          <div className="mt-10 grid gap-6 sm:mt-16 lg:grid-cols-3">
+          <div className="mt-10 grid gap-6 sm:mt-16 sm:grid-cols-2 xl:grid-cols-4">
             {PLAN_IDS.map((id) => {
               const plan = PLANES[id];
               const destacado = id === 'negocio';

@@ -2,7 +2,7 @@
 
 ## En producción (bichomx.com, master)
 - Ola 2: Inventario, Comisiones, RESICO, Referidos (2dbcd21).
-- 3 planes: Esencial $299 / Negocio $499 / Pro $799. Fuente única en `lib/billing/planes.ts`.
+- 4 planes: Esencial $299 / Emprendedor $399 / Negocio $499 / Pro $799. Fuente única en `lib/billing/planes.ts`.
 - Panel rediseñado "para señoras": un solo estilo claro sin modo oscuro, cobro desde la agenda, corte y "Ya le escribiste" en la base (874a4a9; `db/060_corte_y_contactos.sql` SIN correr, usa localStorage mientras tanto).
 - Página de reservar con portada que colapsa al avanzar (modelo: lima-laca).
 - Directorio y mapa en `/negocios` (requiere `db/055_directorio.sql`).
@@ -31,11 +31,19 @@
   - Si la clienta contesta, cae en el negocio del último aviso (`whatsapp_messages`), no en "¿con qué negocio?".
   - Formulario de reserva avisa "Te enviaremos la confirmación y un recordatorio por WhatsApp."
 
+- **Modo Pedidos + plan Emprendedor $399** (6 dic 2026):
+  - Catálogo con variantes (precio y stock), foto, visible. Página pública `/pedir` con carrito, recoger/domicilio, fecha y notas, sin pago en línea.
+  - Panel `/dashboard/pedidos`: Nuevo → Confirmado → Listo → Entregado / Cancelado, catálogo y ajustes (cupo diario, domicilio, citas sí/no).
+  - Stock se descuenta al confirmar y regresa al cancelar; "Pagado" entra a caja una sola vez. Todo por RPC con candado (`crear_pedido`, `pedido_cambiar_estado`, `pedido_marcar_pagado`).
+  - WhatsApp "pedido recibido" y "pedido listo" (tope mensual compartido) + correo si dejó email. Ver WHATSAPP_SETUP.md §10.
+  - Emprendedor = Esencial + pedidos, caja, cotizaciones, copiloto. Pedidos también en Negocio/Pro (se prende desde admin/vendedor). Migración `db/064_pedidos.sql` SIN correr: sin ella `/pedir` da 404 y registrarse con Emprendedor falla con mensaje claro.
+
 ## Pendiente de Bruno
 - WhatsApp de avisos (ver WHATSAPP_SETUP.md):
   1. Correr `db/021_whatsapp_addon.sql` si no está, luego `db/056_whatsapp_agente.sql` y `db/063_whatsapp_avisos_incluidos.sql`.
   2. Crear y aprobar en Meta las plantillas de confirmación y recordatorio (Utility, 5 variables).
   3. Cargar en Vercel: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_CONFIRMATION`, `WHATSAPP_TEMPLATE_REMINDER`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`.
+- Pedidos: correr `db/064_pedidos.sql`; crear y aprobar en Meta `pedido_recibido` (5 var) y `pedido_listo` (4 var), Utility; cargar `WHATSAPP_TEMPLATE_PEDIDO_RECIBIDO` y `WHATSAPP_TEMPLATE_PEDIDO_LISTO` en Vercel. Opcional: Vercel Firewall en `/api/pedidos`. Falta: desmarcar pagado y reembolso al cancelar un pedido pagado.
 - Correr `db/055_directorio.sql`.
 - Google Business Profile y Bing Webmaster (importar desde Search Console).
 - Chip para WhatsApp → `WHATSAPP_CONTACTO` en `lib/seo/sitio.ts` + Meta según `WHATSAPP_SETUP.md`.

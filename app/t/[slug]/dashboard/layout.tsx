@@ -92,10 +92,12 @@ export default async function DashboardLayout({
   const comisionesEnabled = ajustes?.comisiones_enabled === true;
   // Inventario (db/049). Sin la columna, apagado.
   const inventarioEnabled = ajustes?.inventario_enabled === true;
+  // Pedidos (db/064). Sin la columna, apagado.
+  const pedidosEnabled = ajustes?.pedidos_enabled === true;
   // WhatsApp (db/056/057): visible con plan Pro (ahí se prende) o si ya está prendido.
   const whatsappEnabled = whatsappVisible(ajustes);
   // Boost (db/058): add-on de Negocio/Pro. En Esencial sale con candado hacia /dashboard/plan.
-  const boost = boostVisible(ajustes) ? 'on' : ajustes?.plan === 'esencial' ? 'locked' : undefined;
+  const boost = boostVisible(ajustes) ? 'on' : ajustes?.plan === 'esencial' || ajustes?.plan === 'emprendedor' ? 'locked' : undefined;
 
   const { data: membership } = await supabase
     .from('business_users')
@@ -143,6 +145,7 @@ export default async function DashboardLayout({
         resicoEnabled={resicoEnabled}
         comisionesEnabled={comisionesEnabled}
         inventarioEnabled={inventarioEnabled}
+        pedidosEnabled={pedidosEnabled}
         whatsappEnabled={whatsappEnabled}
         boost={boost}
         // Lo que el plan no incluye, con candado al final del menú: la

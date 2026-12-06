@@ -236,7 +236,7 @@ export async function setTenantWhatsapp(tenantId: string, enabled: boolean) {
  */
 export async function setTenantProduct(
   tenantId: string,
-  producto: 'reservas' | 'cotizaciones' | 'facturacion' | 'lealtad' | 'caja' | 'regresan' | 'posts' | 'resico' | 'comisiones' | 'inventario',
+  producto: 'reservas' | 'cotizaciones' | 'facturacion' | 'lealtad' | 'caja' | 'regresan' | 'posts' | 'resico' | 'comisiones' | 'inventario' | 'pedidos',
   enabled: boolean
 ) {
   await requireTenantManager(tenantId);
@@ -263,7 +263,9 @@ export async function setTenantProduct(
     // 42703 = la columna no existe todavía en este ambiente.
     if (error.code === '42703') {
       throw new Error(
-        producto === 'inventario'
+        producto === 'pedidos'
+          ? 'Falta correr db/064_pedidos.sql en Supabase.'
+          : producto === 'inventario'
           ? 'Falta correr db/049_inventario.sql en Supabase.'
           : producto === 'comisiones'
           ? 'Falta correr db/050_comisiones.sql en Supabase.'

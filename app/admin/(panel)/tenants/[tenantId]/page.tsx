@@ -196,6 +196,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ t
     resico: flags?.resico_enabled === true,
     comisiones: flags?.comisiones_enabled === true,
     inventario: flags?.inventario_enabled === true,
+    pedidos: flags?.pedidos_enabled === true,
   };
 
   const whatsapp = await getWhatsappAddon(tenant.id);
@@ -375,6 +376,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ t
           resico={productos.resico}
           comisiones={productos.comisiones}
           inventario={productos.inventario}
+          pedidos={productos.pedidos}
           onToggle={async (producto, activo) => {
             'use server';
             await setTenantProduct(tenant.id, producto, activo);

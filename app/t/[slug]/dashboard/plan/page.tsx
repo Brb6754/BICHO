@@ -6,7 +6,7 @@ import { PageHeader, SectionHeading } from '@/components/tenant-dash/PageHeader'
 import { HelpTip } from '@/components/tenant-dash/ui/HelpTip';
 import { TRIAL_GRACE_DAYS, tenantAccess } from '@/lib/billing/trial';
 import { longDate } from '@/lib/dates/tenantTime';
-import { ADDON_BOOST, CUPO_FUNDADOR, PLANES, PLAN_IDS, PRECIO_FUNDADOR_MXN, planDe, precioCheckout, precioMensual, type Modulo, type PlanId } from '@/lib/billing/planes';
+import { ADDON_BOOST, CUPO_FUNDADOR, PLANES, PLAN_IDS, PRECIO_FUNDADOR_MXN, planBase, planDe, precioCheckout, precioMensual, type Modulo, type PlanId } from '@/lib/billing/planes';
 import { fundadoresUsados } from '@/lib/billing/planServer';
 import { ActivatePlanButton } from './ActivatePlanButton';
 import { COLOR_MODULO } from '@/lib/branding/moduloColores';
@@ -30,11 +30,13 @@ const QUE_ES: Partial<Record<Modulo, string>> = {
   reuniones: 'Reuniones con prospectos',
   facturacion: 'Facturas del SAT (100 al mes)',
   copiloto: 'Copiloto: pregúntale a tu negocio',
+  pedidos: 'Página de pedidos con catálogo, variantes y stock',
 };
 // La recepcionista no vive en PLANES (se prende aparte), pero solo existe en Pro (planPermiteAgente).
 const EXTRA_DE_PLAN: Partial<Record<PlanId, string>> = { pro: 'Recepcionista de WhatsApp (la conectamos nosotros)' };
 const PARA: Record<PlanId, string> = {
   esencial: 'Para empezar a recibir citas en línea, sin llamadas ni libreta.',
+  emprendedor: 'Para quien vende productos o da citas (o las dos), y quiere llevar su caja y cotizar.',
   negocio: 'Para que tus clientas vuelvan y llevar tu caja y tu equipo.',
   pro: 'Para negocios que cotizan, facturan y quieren que WhatsApp conteste solo.',
 };
@@ -85,8 +87,9 @@ export default async function PlanPage({
             ? ['Tu plan está activo y al corriente. ¡Gracias!', 'success']
             : ['Tu cuenta está activa.', 'info'];
 
-  const planes: PlanVista[] = PLAN_IDS.map((id, i) => {
-    const anterior = i > 0 ? PLAN_IDS[i - 1] : null;
+  const planes: PlanVista[] = PLAN_IDS.map((id) => {
+    // El anterior que este plan trae completo (Emprendedor no cabe en Negocio).
+    const anterior = planBase(id);
     const todo = nombres(id);
     const previo = anterior ? nombres(anterior) : [];
     const conFundador = id === 'negocio' && founderNegocio && PRECIO_FUNDADOR_MXN !== PLANES[id].precio;

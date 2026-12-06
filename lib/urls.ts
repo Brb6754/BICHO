@@ -47,6 +47,13 @@ export function tenantMeetingsPageUrl(slug: string): string {
   return `${protocol}://${rootDomain}/t/${slug}/reuniones`;
 }
 
+// La página pública de pedidos (db/064). Misma forma por path que las dos de arriba.
+export function tenantOrdersPageUrl(slug: string): string {
+  const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? 'localhost:3000';
+  const protocol = rootDomain.startsWith('localhost') ? 'http' : 'https';
+  return `${protocol}://${rootDomain}/t/${slug}/pedir`;
+}
+
 // The rep's own subscription screen. Same path-based form and the same
 // two reasons as the functions above: no wildcard TLS on *.vercel.app,
 // and {sub}.localhost only resolves on the dev machine. Used by the

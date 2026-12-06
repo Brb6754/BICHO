@@ -9,6 +9,7 @@ import ReunionesPublicPage, {
   generateMetadata as metadataReuniones,
   generateViewport as viewportReuniones,
 } from './reuniones/page';
+import PedirPage, { generateMetadata as metadataPedir, generateViewport as viewportPedir } from './pedir/page';
 
 // The root of a business's address ({slug}.dominio/) IS its public page.
 // Rendered in place rather than redirected: a redirect to "/reservar" is
@@ -21,25 +22,30 @@ import ReunionesPublicPage, {
 // types after hearing the name — was a dead end.
 type Props = { params: Promise<{ slug: string }> };
 
-async function cual(params: Props['params']): Promise<'reservar' | 'reuniones' | null> {
+async function cual(params: Props['params']): Promise<'reservar' | 'reuniones' | 'pedir' | null> {
   const { slug } = await params;
   const p = await productosDe(slug);
   if (p.reservas) return 'reservar';
   if (p.reuniones) return 'reuniones';
+  // Un negocio que solo vende productos (db/064): su dirección es su tienda.
+  if (p.pedidos) return 'pedir';
   return null;
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  return (await cual(props.params)) === 'reuniones' ? metadataReuniones(props) : metadataReservar(props);
+  const pagina = await cual(props.params);
+  return pagina === 'reuniones' ? metadataReuniones(props) : pagina === 'pedir' ? metadataPedir(props) : metadataReservar(props);
 }
 
 export async function generateViewport(props: Props): Promise<Viewport> {
-  return (await cual(props.params)) === 'reuniones' ? viewportReuniones(props) : viewportReservar(props);
+  const pagina = await cual(props.params);
+  return pagina === 'reuniones' ? viewportReuniones(props) : pagina === 'pedir' ? viewportPedir(props) : viewportReservar(props);
 }
 
 export default async function TenantRoot(props: Props) {
   const pagina = await cual(props.params);
   if (pagina === 'reservar') return ReservarPage(props);
   if (pagina === 'reuniones') return ReunionesPublicPage(props);
+  if (pagina === 'pedir') return PedirPage(props);
   notFound();
 }

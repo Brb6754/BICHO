@@ -7,7 +7,7 @@ import { GUIAS } from './guias';
 describe('SEO de bicho', () => {
   it('las ofertas del JSON-LD salen de planes.ts, en MXN', () => {
     const offers = ldSoftware('x').offers;
-    expect(offers.map((o) => o.price)).toEqual(['299.00', '499.00', '799.00']);
+    expect(offers.map((o) => o.price)).toEqual(['299.00', '399.00', '499.00', '799.00']);
     expect(offers.every((o) => o.priceCurrency === 'MXN')).toBe(true);
   });
   it('la imagen OG no repite la marca y escapa el título', () => {

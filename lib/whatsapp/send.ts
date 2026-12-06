@@ -26,7 +26,7 @@ import { TOPE_AVISOS_WHATSAPP_MES } from '@/lib/billing/planes';
 
 const GRAPH_VERSION = process.env.WHATSAPP_GRAPH_VERSION ?? 'v21.0';
 
-export type WhatsAppKind = 'confirmation' | 'reminder' | 'rescheduled' | 'cancelled';
+export type WhatsAppKind = 'confirmation' | 'reminder' | 'rescheduled' | 'cancelled' | 'pedido_recibido' | 'pedido_listo';
 
 // Vive en ./phone para poder usarlo desde el navegador (wa.me) sin
 // arrastrar el cliente service_role al bundle.
@@ -35,6 +35,7 @@ export { toE164Mx };
 export async function log(entry: {
   tenantId: string;
   bookingId?: string | null;
+  pedidoId?: string | null;
   kind: WhatsAppKind;
   toPhone: string;
   status: 'sent' | 'failed' | 'skipped';
@@ -46,6 +47,8 @@ export async function log(entry: {
     await admin.from('whatsapp_messages').insert({
       tenant_id: entry.tenantId,
       booking_id: entry.bookingId ?? null,
+      // Solo si viene: sin db/064 la columna no existe y no debe tumbar el log de citas.
+      ...(entry.pedidoId ? { pedido_id: entry.pedidoId } : {}),
       kind: entry.kind,
       to_phone: entry.toPhone,
       status: entry.status,
@@ -178,6 +181,64 @@ export async function sendBookingWhatsApp({
     console.error('whatsapp send threw', error);
     return { status: 'failed', reason: message };
   }
+}
+
+// ── Pedidos (db/064) ─────────────────────────────────────────────────
+// Hermana de sendBookingWhatsApp: mismas cerraduras en el mismo orden
+// (whatsapp_enabled, credenciales, teléfono, plantilla, tope mensual
+// compartido con los avisos de cita) y el mismo log, con pedido_id.
+//   pedido_recibido → WHATSAPP_TEMPLATE_PEDIDO_RECIBIDO
+//     {{1}} nombre {{2}} negocio {{3}} folio {{4}} total {{5}} fecha y entrega
+//   pedido_listo    → WHATSAPP_TEMPLATE_PEDIDO_LISTO
+//     {{1}} nombre {{2}} negocio {{3}} folio {{4}} "que pases por él" / "salir a tu domicilio"
+// Texto sugerido: WHATSAPP_SETUP.md → "Pedidos". Nunca lanza.
+export async function sendPedidoWhatsApp({
+  tenantId,
+  whatsappEnabled,
+  pedidoId,
+  telefono,
+  kind,
+  variables,
+}: {
+  tenantId: string;
+  whatsappEnabled: boolean;
+  pedidoId: string;
+  telefono: string;
+  kind: 'pedido_recibido' | 'pedido_listo';
+  variables: string[];
+}): Promise<{ status: 'sent' | 'failed' | 'skipped'; reason?: string }> {
+  if (!whatsappEnabled) return { status: 'skipped', reason: 'addon-off' };
+  const to = toE164Mx(telefono ?? '');
+  const base = { tenantId, pedidoId, kind };
+
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+  if (!process.env.WHATSAPP_ACCESS_TOKEN || !phoneNumberId) {
+    await log({ ...base, toPhone: to ?? telefono, status: 'skipped', error: 'WhatsApp no configurado en la plataforma' });
+    return { status: 'skipped', reason: 'not-configured' };
+  }
+  if (!to) {
+    await log({ ...base, toPhone: telefono, status: 'skipped', error: 'Teléfono no utilizable' });
+    return { status: 'skipped', reason: 'bad-phone' };
+  }
+  const plantilla = process.env[`WHATSAPP_TEMPLATE_${kind.toUpperCase()}`];
+  if (!plantilla) {
+    await log({ ...base, toPhone: to, status: 'skipped', error: `Falta la plantilla para "${kind}"` });
+    return { status: 'skipped', reason: 'no-template' };
+  }
+  if ((await avisosEnviadosEsteMes(createAdminClient(), tenantId)) >= TOPE_AVISOS_WHATSAPP_MES) {
+    await log({ ...base, toPhone: to, status: 'skipped', error: `Tope mensual de ${TOPE_AVISOS_WHATSAPP_MES} avisos alcanzado` });
+    return { status: 'skipped', reason: 'tope' };
+  }
+
+  const r = await enviarPlantilla(phoneNumberId, to, plantilla, variables);
+  if (!r.ok) {
+    const error = (r.error ?? 'error').slice(0, 500);
+    await log({ ...base, toPhone: to, status: 'failed', error });
+    console.error('whatsapp pedido failed', error);
+    return { status: 'failed', reason: error };
+  }
+  await log({ ...base, toPhone: to, status: 'sent' });
+  return { status: 'sent' };
 }
 
 // ── Boost de clientes (db/058) ───────────────────────────────────────

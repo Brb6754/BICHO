@@ -221,6 +221,9 @@ export async function registerBusiness(input: RegistroInput): Promise<RegistroRe
       ok: false,
       error: tenantError?.code === '23505'
         ? 'Ese link se acaba de ocupar. Elige otro.'
+        // check de tenants.plan sin db/064: Emprendedor aún no existe en la base.
+        : tenantError?.code === '23514' && plan === 'emprendedor'
+          ? 'El plan Emprendedor todavía no está disponible. Elige otro plan.'
         : 'No se pudo crear tu negocio. Intenta de nuevo.',
     };
   }

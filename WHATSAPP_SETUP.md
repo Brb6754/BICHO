@@ -490,3 +490,42 @@ compartirá cómo pagar y el anticipo se marca a mano.
   `lib/payments/mpConnect.ts`).
 - El vendedor se resuelve por el `user_id` del evento; una notificación sin
   `user_id` se ignora.
+
+## 10. Pedidos (módulo Pedidos, plan Emprendedor/Negocio/Pro)
+
+Dos avisos al cliente que pide en `/pedir`. Usan el mismo número y el mismo
+tope mensual compartido (`TOPE_AVISOS_WHATSAPP_MES`) que confirmación y
+recordatorio, y solo salen si el negocio tiene `whatsapp_enabled`. Sin la
+variable de entorno de la plantilla, el aviso no sale y el pedido sigue igual.
+
+### Plantilla pedido recibido (categoría UTILITY, es_MX) — *por aprobar*
+Variable: `WHATSAPP_TEMPLATE_PEDIDO_RECIBIDO` · nombre sugerido: `pedido_recibido`
+Se manda al crear el pedido.
+
+| # | Contenido |
+|---|---|
+| `{{1}}` | Nombre del cliente |
+| `{{2}}` | Negocio |
+| `{{3}}` | Folio ("0012") |
+| `{{4}}` | Total ("$2,390") |
+| `{{5}}` | Fecha y entrega ("sábado 12 de diciembre, para recoger") |
+
+> Hola {{1}}, {{2}} recibió tu pedido #{{3}} por {{4}}. Entrega: {{5}}.
+> Te escribimos por aquí cuando esté listo.
+
+### Plantilla pedido listo (categoría UTILITY, es_MX) — *por aprobar*
+Variable: `WHATSAPP_TEMPLATE_PEDIDO_LISTO` · nombre sugerido: `pedido_listo`
+Se manda cuando el negocio pasa el pedido a **Listo**.
+
+| # | Contenido |
+|---|---|
+| `{{1}}` | Nombre del cliente |
+| `{{2}}` | Negocio |
+| `{{3}}` | Folio |
+| `{{4}}` | "que pases por él" (recoger) o "salir a tu domicilio" (envío) |
+
+> Hola {{1}}, tu pedido #{{3}} de {{2}} ya está listo para {{4}}.
+> ¡Gracias por tu compra!
+
+Los envíos quedan en `whatsapp_messages` con `kind` `pedido_recibido` /
+`pedido_listo` y `pedido_id` (requiere `db/064_pedidos.sql`).

@@ -1,4 +1,4 @@
-// Los tres planes de bicho (decisión de Bruno, 2026-11-11). Única fuente
+// Los planes de bicho (Esencial/Negocio/Pro: decisión de Bruno, 2026-11-11; Emprendedor: dic 2026). Única fuente
 // de verdad: precio, módulos incluidos y topes. Reemplaza el esquema viejo
 // "$299 base + $200 por módulo". Puro: sin red, para poder probarlo.
 //
@@ -8,15 +8,21 @@
 
 import type { ProductosDelNegocio } from '@/lib/products';
 
-export type PlanId = 'esencial' | 'negocio' | 'pro';
+export type PlanId = 'esencial' | 'emprendedor' | 'negocio' | 'pro';
 export type Modulo = keyof ProductosDelNegocio;
 
 const ESENCIAL: Modulo[] = ['reservas', 'resico'];
-const NEGOCIO: Modulo[] = [...ESENCIAL, 'caja', 'lealtad', 'regresan', 'inventario', 'comisiones'];
+// Emprendedor (dic 2026, $399): para quien vende productos o da citas, o
+// las dos cosas. Trae su catálogo con stock (pedidos) pero NO Inventario
+// del equipo, comisiones ni lealtad. No es un subconjunto de Negocio
+// (Negocio no tiene cotizaciones ni Copiloto): ver planBase.
+const EMPRENDEDOR: Modulo[] = [...ESENCIAL, 'pedidos', 'caja', 'cotizaciones', 'copiloto'];
+const NEGOCIO: Modulo[] = [...ESENCIAL, 'caja', 'lealtad', 'regresan', 'inventario', 'comisiones', 'pedidos'];
 const PRO: Modulo[] = [...NEGOCIO, 'cotizaciones', 'reuniones', 'facturacion', 'copiloto'];
 
 export const PLANES: Record<PlanId, { nombre: string; precio: number; modulos: Modulo[]; resumen: string }> = {
   esencial: { nombre: 'Esencial', precio: 299, modulos: ESENCIAL, resumen: 'Reservas, agenda, clientes, servicios, tu marca, y confirmación y recordatorio por WhatsApp.' },
+  emprendedor: { nombre: 'Emprendedor', precio: 399, modulos: EMPRENDEDOR, resumen: 'Página de citas o de pedidos (o las dos), caja y corte, cotizaciones, Copiloto, RESICO y avisos por WhatsApp.' },
   negocio: { nombre: 'Negocio', precio: 499, modulos: NEGOCIO, resumen: 'Esencial + caja, lealtad, clientes que regresan, inventario y comisiones.' },
   pro: { nombre: 'Pro', precio: 799, modulos: PRO, resumen: 'Negocio + cotizaciones, reuniones, facturación (100 timbres/mes) y Copiloto.' },
 };
@@ -86,6 +92,7 @@ export const COLUMNA_MODULO: Record<Modulo, string> = {
   resico: 'resico_enabled',
   comisiones: 'comisiones_enabled',
   inventario: 'inventario_enabled',
+  pedidos: 'pedidos_enabled',
   whatsapp: 'agente_whatsapp_enabled',
   boost: 'boost_vip_enabled',
 };
@@ -97,6 +104,19 @@ export function planDe(raw: unknown): PlanId | null {
 /** Sin plan nuevo (null) todo se puede prender, como antes. */
 export function moduloIncluido(plan: PlanId | null, modulo: Modulo): boolean {
   return plan === null || SIN_PLAN.includes(modulo) || (ADDON_PLANES[modulo]?.includes(plan) ?? PLANES[plan].modulos.includes(modulo));
+}
+
+/**
+ * El plan cuyo contenido trae completo este plan, para "Todo lo de X, más:".
+ * El anterior en la lista que sea subconjunto; Emprendedor no lo es de
+ * Negocio, así que Negocio cuenta desde Esencial.
+ */
+export function planBase(plan: PlanId): PlanId | null {
+  const i = PLAN_IDS.indexOf(plan);
+  for (let j = i - 1; j >= 0; j--) {
+    if (PLANES[PLAN_IDS[j]].modulos.every((m) => PLANES[plan].modulos.includes(m))) return PLAN_IDS[j];
+  }
+  return null;
 }
 
 /** El plan más barato que incluye el módulo (para "incluido en Pro"). */
@@ -136,11 +156,19 @@ export function congelaFundador(
   return plan === 'negocio' && precioFundador == null && montoCobrado === PRECIO_FUNDADOR_MXN && fundadoresUsados < CUPO_FUNDADOR;
 }
 
+// Incluidos pero que el cambio de plan solo prende donde son el centro del
+// plan: un salón que sube a Negocio no quiere "Pedidos" en su menú. Ahí se
+// prenden desde el panel interno (ProductToggles); fuera del plan, se apagan.
+const PRENDE_SOLO_EN: Partial<Record<Modulo, PlanId[]>> = { pedidos: ['emprendedor'] };
+
 /** Banderas a escribir al cambiar de plan: lo incluido prendido, lo demás apagado. */
 export function banderasDelPlan(plan: PlanId): Record<string, boolean> {
   const out: Record<string, boolean> = {};
   for (const m of Object.keys(COLUMNA_MODULO) as Modulo[]) {
-    if (!SIN_PLAN.includes(m) && !ADDON_PLANES[m]) out[COLUMNA_MODULO[m]] = PLANES[plan].modulos.includes(m);
+    if (SIN_PLAN.includes(m) || ADDON_PLANES[m]) continue;
+    const incluido = PLANES[plan].modulos.includes(m);
+    if (incluido && PRENDE_SOLO_EN[m] && !PRENDE_SOLO_EN[m]!.includes(plan)) continue;
+    out[COLUMNA_MODULO[m]] = incluido;
   }
   return out;
 }

@@ -93,7 +93,7 @@ const CONFIANZA = [
   { icono: LogOut, titulo: 'Cancelas con un mensaje', texto: 'Sin contrato ni plazo forzoso. Nos escribes y listo.' },
   { icono: Download, titulo: 'Tus datos son tuyos', texto: 'Desde Mi plan descargas tu lista de clientas y tus citas en un archivo que abre en Excel, cuando quieras.' },
   { icono: UserRound, titulo: 'Te contesta una persona', texto: 'Si te atoras, te ayuda alguien de bicho, no un bot.' },
-  { icono: Tag, titulo: 'Precio claro', texto: 'Tres planes con precio publicado. Sin comisión por cita.' },
+  { icono: Tag, titulo: 'Precio claro', texto: 'Cuatro planes con precio publicado. Sin comisión por cita.' },
 ];
 
 const FAQS: Faq[] = [

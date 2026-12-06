@@ -30,12 +30,13 @@ import {
   Ellipsis,
   MessageCircle,
   Zap,
+  ShoppingBag,
   Lock,
   Settings2,
   ChevronRight,
 } from 'lucide-react';
 import { BusinessMark } from '@/components/tenant-dash/BusinessMark';
-import { tenantBookingPageUrl, tenantMeetingsPageUrl } from '@/lib/urls';
+import { tenantBookingPageUrl, tenantMeetingsPageUrl, tenantOrdersPageUrl } from '@/lib/urls';
 import SignOutButton from './SignOutButton';
 import { ShareLink, ShareLinkCompact } from '@/components/tenant-dash/ui/ShareLink';
 import type { TileModulo } from '@/lib/branding/moduloColores';
@@ -71,7 +72,7 @@ const GROUP_ORDER: (NavGroup | undefined)[] = [undefined, 'agenda', 'clientes', 
 // La barra de abajo en el teléfono, como la de una app: Inicio / Agenda /
 // Clientes / Más. Si el negocio no tiene agenda, el hueco lo toma la
 // siguiente sección que sí tenga. "Más" abre el cajón con todo lo demás.
-const BOTTOM_PRIORITY = ['/dashboard', '/dashboard/calendar', '/dashboard/customers', '/dashboard/cotizaciones', '/dashboard/reuniones', '/dashboard/caja'];
+const BOTTOM_PRIORITY = ['/dashboard', '/dashboard/calendar', '/dashboard/pedidos', '/dashboard/customers', '/dashboard/cotizaciones', '/dashboard/reuniones', '/dashboard/caja'];
 // En la barra se llaman como en una app; en el cajón, como el título de cada página.
 const BOTTOM_LABEL: Record<string, { label: string; icon?: typeof LayoutDashboard }> = {
   '/dashboard': { label: 'Inicio', icon: House },
@@ -94,6 +95,8 @@ const NAV_ITEMS: {
   requiresResico?: boolean;
   requiresComisiones?: boolean;
   requiresInventario?: boolean;
+  /** Modo pedidos (db/064). */
+  requiresPedidos?: boolean;
   requiresWhatsapp?: boolean;
   /** Llena tus huecos (Boost de clientes): add-on de Negocio/Pro (con candado en Esencial). */
   requiresBoost?: boolean;
@@ -108,6 +111,8 @@ const NAV_ITEMS: {
   // Arriba de todo lo demás: es una forma de leer las otras secciones,
   // no una sección más.
   { href: '/dashboard/copiloto', label: 'Copiloto', icon: Sparkles, requiresCopiloto: true },
+  // Pedidos: lo de todos los días para quien vende productos (db/064).
+  { href: '/dashboard/pedidos', label: 'Pedidos', icon: ShoppingBag, requiresPedidos: true },
 
   // AGENDA — las citas y lo que las hace posibles. Servicios, quién
   // atiende y horario se configuran pocas veces, pero son de la agenda:
@@ -184,6 +189,7 @@ export function Sidebar({
   resicoEnabled = false,
   comisionesEnabled = false,
   inventarioEnabled = false,
+  pedidosEnabled = false,
   whatsappEnabled = false,
   boost,
   bloqueados = [],
@@ -226,6 +232,8 @@ export function Sidebar({
   comisionesEnabled?: boolean;
   /** Inventario (db/049). */
   inventarioEnabled?: boolean;
+  /** Modo pedidos (db/064). */
+  pedidosEnabled?: boolean;
   /** WhatsApp: plan Pro o recepcionista/Cotiza prendidos (lib/products whatsappVisible). */
   whatsappEnabled?: boolean;
   /** Boost: 'on' = abre su página; 'locked' = el plan no lo incluye, candado a /dashboard/plan; sin valor = oculto. */
@@ -271,6 +279,7 @@ export function Sidebar({
       (!item.requiresResico || resicoEnabled) &&
       (!item.requiresComisiones || comisionesEnabled) &&
       (!item.requiresInventario || inventarioEnabled) &&
+      (!item.requiresPedidos || pedidosEnabled) &&
       (!item.requiresWhatsapp || whatsappEnabled) &&
       (!item.requiresBoost || boost === 'on') &&
       (!item.requiresAgenda || reservasEnabled || reunionesEnabled) &&
@@ -288,7 +297,9 @@ export function Sidebar({
   const linkPublico =
     reservasEnabled || reunionesEnabled
       ? (bookingHref ?? (reservasEnabled ? tenantBookingPageUrl(slug) : tenantMeetingsPageUrl(slug)))
-      : null;
+      : pedidosEnabled && !navBase
+        ? tenantOrdersPageUrl(slug)
+        : null;
   // La demo no deja seña de "link compartido": no es el teléfono de una dueña.
   const slugSena = navBase ? undefined : slug;
 

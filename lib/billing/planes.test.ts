@@ -7,6 +7,7 @@ import {
   mensajeTope,
   moduloIncluido,
   planDe,
+  planBase,
   planMinimoPara,
   precioCheckout,
   precioMensual,
@@ -14,7 +15,7 @@ import {
 
 describe('planes', () => {
   it('precios de lista', () => {
-    expect([PLANES.esencial.precio, PLANES.negocio.precio, PLANES.pro.precio]).toEqual([299, 499, 799]);
+    expect([PLANES.esencial.precio, PLANES.emprendedor.precio, PLANES.negocio.precio, PLANES.pro.precio]).toEqual([299, 399, 499, 799]);
   });
 
   it('planDe: lo desconocido (standard de db/006) es null', () => {
@@ -41,7 +42,9 @@ describe('planes', () => {
 
   it('planMinimoPara da el texto "incluido en <Plan>"', () => {
     expect(planMinimoPara('lealtad')).toBe('negocio');
-    expect(planMinimoPara('cotizaciones')).toBe('pro');
+    expect(planMinimoPara('cotizaciones')).toBe('emprendedor');
+    expect(planMinimoPara('pedidos')).toBe('emprendedor');
+    expect(planMinimoPara('facturacion')).toBe('pro');
     expect(planMinimoPara('reservas')).toBe('esencial');
   });
 
@@ -52,6 +55,38 @@ describe('planes', () => {
     expect(b.quotes_enabled).toBe(false);
     expect(b.copiloto_enabled).toBe(false);
     expect('posts_enabled' in b).toBe(false);
+  });
+});
+
+describe('Emprendedor', () => {
+  it('trae citas o pedidos, caja, cotizaciones, Copiloto y RESICO; no inventario, comisiones ni lealtad', () => {
+    for (const m of ['reservas', 'pedidos', 'caja', 'cotizaciones', 'copiloto', 'resico'] as const) {
+      expect(moduloIncluido('emprendedor', m)).toBe(true);
+    }
+    for (const m of ['inventario', 'comisiones', 'lealtad', 'regresan', 'facturacion', 'boost'] as const) {
+      expect(moduloIncluido('emprendedor', m)).toBe(false);
+    }
+    expect(banderasDelPlan('emprendedor').pedidos_enabled).toBe(true);
+    expect(banderasDelPlan('emprendedor').inventario_enabled).toBe(false);
+  });
+
+  it('pedidos en Emprendedor, Negocio y Pro; Esencial no', () => {
+    expect(moduloIncluido('esencial', 'pedidos')).toBe(false);
+    expect(moduloIncluido('negocio', 'pedidos')).toBe(true);
+    expect(moduloIncluido('pro', 'pedidos')).toBe(true);
+  });
+
+  it('cambiar de plan prende pedidos solo en Emprendedor; en Negocio/Pro no lo toca; en Esencial lo apaga', () => {
+    expect('pedidos_enabled' in banderasDelPlan('negocio')).toBe(false);
+    expect('pedidos_enabled' in banderasDelPlan('pro')).toBe(false);
+    expect(banderasDelPlan('esencial').pedidos_enabled).toBe(false);
+  });
+
+  it('planBase: "Todo lo de X" solo cuando X está completo dentro', () => {
+    expect(planBase('esencial')).toBeNull();
+    expect(planBase('emprendedor')).toBe('esencial');
+    expect(planBase('negocio')).toBe('esencial');
+    expect(planBase('pro')).toBe('negocio');
   });
 });
 

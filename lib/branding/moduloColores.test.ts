@@ -4,7 +4,7 @@ import type { ProductosDelNegocio } from '@/lib/products';
 
 const nada: ProductosDelNegocio = {
   reservas: false, cotizaciones: false, facturacion: false, reuniones: false, copiloto: false, caja: false,
-  lealtad: false, regresan: false, posts: false, resico: false, comisiones: false, inventario: false, whatsapp: false, boost: false,
+  lealtad: false, regresan: false, posts: false, resico: false, comisiones: false, inventario: false, pedidos: false, whatsapp: false, boost: false,
 };
 
 describe('moduloColores', () => {
@@ -21,8 +21,10 @@ describe('moduloColores', () => {
   it('lo que el plan no incluye sale con candado y lleva a /plan', () => {
     const t = tilesDe({ ...nada, reservas: true, resico: true }, '/dashboard', 'esencial');
     const caja = t.find((x) => x.clave === 'caja');
-    expect(caja).toMatchObject({ href: '/dashboard/plan', bloqueado: { plan: 'Negocio' } });
-    expect(t.find((x) => x.clave === 'copiloto')?.bloqueado?.plan).toBe('Pro');
+    expect(caja).toMatchObject({ href: '/dashboard/plan', bloqueado: { plan: 'Emprendedor' } });
+    expect(t.find((x) => x.clave === 'lealtad')?.bloqueado?.plan).toBe('Negocio');
+    expect(t.find((x) => x.clave === 'facturacion')?.bloqueado?.plan).toBe('Pro');
+    expect(t.find((x) => x.clave === 'pedidos')?.bloqueado?.plan).toBe('Emprendedor');
     // posts no depende del plan: apagado, no aparece.
     expect(t.some((x) => x.clave === 'posts')).toBe(false);
   });

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Landmark, CalendarDays, FileText, HeartHandshake, Megaphone, ReceiptText, Stamp, Wallet } from 'lucide-react';
 import { HandCoins } from 'lucide-react';
-import { Package } from 'lucide-react';
+import { Package, ShoppingBag } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { toast } from '@/components/tenant-dash/ui/Toast';
 import { PLANES, moduloIncluido, planMinimoPara, type PlanId } from '@/lib/billing/planes';
@@ -15,7 +15,7 @@ import { PLANES, moduloIncluido, planMinimoPara, type PlanId } from '@/lib/billi
 // pregunta comercial es una sola: ¿qué le vendiste? El mismo componente
 // sirve al panel interno y al del vendedor; quién puede tocarlo lo
 // decide la acción, no este archivo.
-type Producto = 'reservas' | 'cotizaciones' | 'facturacion' | 'lealtad' | 'caja' | 'regresan' | 'posts' | 'resico' | 'comisiones' | 'inventario';
+type Producto = 'reservas' | 'cotizaciones' | 'facturacion' | 'lealtad' | 'caja' | 'regresan' | 'posts' | 'resico' | 'comisiones' | 'inventario' | 'pedidos';
 
 export function ProductToggles({
   plan = null,
@@ -29,6 +29,7 @@ export function ProductToggles({
   resico = false,
   comisiones = false,
   inventario = false,
+  pedidos = false,
   onToggle,
 }: {
   /** Plan del negocio (lib/billing/planes.ts); null = sin plan nuevo, nada bloqueado. */
@@ -43,6 +44,7 @@ export function ProductToggles({
   resico?: boolean;
   comisiones?: boolean;
   inventario?: boolean;
+  pedidos?: boolean;
   onToggle: (producto: Producto, activo: boolean) => Promise<void>;
 }) {
   const router = useRouter();
@@ -146,6 +148,14 @@ export function ProductToggles({
       activo: inventario,
       detalle: 'Productos que usa o vende, entradas y salidas, y aviso cuando algo se está acabando.',
       alApagar: 'La sección desaparece del panel. Los productos y movimientos se conservan.',
+    },
+    {
+      id: 'pedidos' as const,
+      label: 'Pedidos',
+      Icon: ShoppingBag,
+      activo: pedidos,
+      detalle: 'Catálogo con variantes y stock, página pública /pedir y pedidos por estado.',
+      alApagar: 'La página de pedidos da 404 y la sección desaparece. Catálogo y pedidos se conservan.',
     },
   ];
 

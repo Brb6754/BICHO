@@ -17,6 +17,7 @@ import { ApartadosPorCobrar } from '@/components/tenant-dash/resumen/ApartadosPo
 // Los módulos que la demo enseña (los mismos que prende su Sidebar en panel/layout.tsx).
 const PRODUCTOS_DEMO = {
   reservas: true,
+  pedidos: false,
   regresan: true,
   caja: true,
   lealtad: true,

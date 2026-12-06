@@ -179,6 +179,40 @@ describe('ruteo multi-tenant', () => {
     expect(enviar).not.toHaveBeenCalled();
     expect(tablas.whatsapp_conversaciones[0].historial).toHaveLength(1);
   });
+
+  it('contestar a una confirmación cae en el negocio del aviso (log en 52…, Meta manda 521…)', async () => {
+    const { db } = fakeDb(
+      {
+        tenants: tenants(),
+        whatsapp_messages: [
+          { tenant_id: 'T-A', to_phone: '526189999999', status: 'sent', created_at: new Date().toISOString() }, // otro teléfono
+          { tenant_id: 'T-A', to_phone: '526181234567', status: 'skipped', created_at: new Date().toISOString() }, // no salió
+          { tenant_id: 'T-C', to_phone: '526181234567', status: 'sent', created_at: new Date(Date.now() - 60_000).toISOString() },
+        ],
+      },
+      { unicas: { whatsapp_mensajes_procesados: ['wamid'] } }
+    );
+    const enviar = vi.fn().mockResolvedValue({ ok: true });
+    const client = { messages: { create: vi.fn() } };
+    expect(await procesarMensaje(msg({ texto: 'Gracias, ahí estaré' }), { db, enviar, client: client as never })).toBe('agente_apagado');
+    expect(enviar).toHaveBeenCalledWith(PLATAFORMA, TEL_A, expect.stringContaining('Spa C todavía no atiende por WhatsApp'));
+    expect(client.messages.create).not.toHaveBeenCalled();
+  });
+
+  it('entre conversación previa y aviso, gana el más reciente', async () => {
+    const hace = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+    const conv = (at: string) => [{ id: 'C1', tenant_id: 'T-A', telefono: TEL_A, phone_number_id: PLATAFORMA, estado: 'ia', historial: [], last_message_at: at }];
+    const aviso = (at: string) => [{ tenant_id: 'T-C', to_phone: '526181234567', status: 'sent', created_at: at }];
+    const client = { messages: { create: vi.fn().mockResolvedValue(respuestaTexto('Claro')) } };
+
+    // Aviso de Spa C después de platicar con Salón A → Spa C.
+    let { db } = fakeDb({ tenants: tenants(), whatsapp_conversaciones: conv(hace(120)), whatsapp_messages: aviso(hace(5)) }, { unicas: { whatsapp_mensajes_procesados: ['wamid'] } });
+    expect(await procesarMensaje(msg({ texto: 'ok' }), { db, enviar: vi.fn().mockResolvedValue({ ok: true }), client: client as never })).toBe('agente_apagado');
+
+    // Plática con Salón A después del aviso → Salón A (Pro, contesta la IA).
+    ({ db } = fakeDb({ tenants: tenants(), whatsapp_conversaciones: conv(hace(5)), whatsapp_messages: aviso(hace(120)) }, { unicas: { whatsapp_mensajes_procesados: ['wamid'] } }));
+    expect(await procesarMensaje(msg({ texto: 'ok' }), { db, enviar: vi.fn().mockResolvedValue({ ok: true }), client: client as never })).toBe('respondido');
+  });
 });
 
 describe('aislamiento entre teléfonos y negocios', () => {

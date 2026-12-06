@@ -16,7 +16,7 @@ const NEGOCIO: Modulo[] = [...ESENCIAL, 'caja', 'lealtad', 'regresan', 'inventar
 const PRO: Modulo[] = [...NEGOCIO, 'cotizaciones', 'reuniones', 'facturacion', 'copiloto'];
 
 export const PLANES: Record<PlanId, { nombre: string; precio: number; modulos: Modulo[]; resumen: string }> = {
-  esencial: { nombre: 'Esencial', precio: 299, modulos: ESENCIAL, resumen: 'Reservas, agenda, clientes, servicios, tu marca y recordatorios por correo.' },
+  esencial: { nombre: 'Esencial', precio: 299, modulos: ESENCIAL, resumen: 'Reservas, agenda, clientes, servicios, tu marca, y confirmación y recordatorio por WhatsApp.' },
   negocio: { nombre: 'Negocio', precio: 499, modulos: NEGOCIO, resumen: 'Esencial + caja, lealtad, clientes que regresan, inventario y comisiones.' },
   pro: { nombre: 'Pro', precio: 799, modulos: PRO, resumen: 'Negocio + cotizaciones, reuniones, facturación (100 timbres/mes) y Copiloto.' },
 };
@@ -32,6 +32,12 @@ export const CUPO_FUNDADOR = 20;
 // Topes mensuales (zona del negocio, se reinician el día 1).
 export const TOPE_COPILOTO_MES = 500;
 export const TOPE_TIMBRES_MES = 100;
+
+// Confirmación y recordatorio de cita por WhatsApp: incluidos en los tres
+// planes, desde el número compartido de bicho. Tope por negocio para
+// proteger el costo de ese número; pasado el tope el aviso sale por correo
+// (lib/whatsapp/send.ts). Mes calendario UTC, como el contador del panel.
+export const TOPE_AVISOS_WHATSAPP_MES = 300;
 
 // Add-on premium "Cotiza, cobra y factura por WhatsApp" (db/057). Va
 // ENCIMA de Pro: requiere cotizaciones y el número propio del negocio.

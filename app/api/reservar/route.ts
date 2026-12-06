@@ -120,8 +120,9 @@ export async function POST(request: Request) {
   // pendiente sería falso, así que no sale hasta que se pague.
   if (anticipo) return NextResponse.json({ ok: true, bookingId, anticipo });
 
-  // WhatsApp add-on. Read in its own query so that a database without
-  // db/021 applied just behaves as "add-on off" instead of breaking
+  // WhatsApp confirmation (all plans; whatsapp_enabled is the admin's
+  // emergency switch). Read in its own query so that a database without
+  // db/021 applied just behaves as "switched off" instead of breaking
   // every booking. Awaited for the same reason as the email: a
   // serverless function can be frozen the moment it responds.
   const { data: addon } = await supabase

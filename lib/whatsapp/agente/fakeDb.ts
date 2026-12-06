@@ -80,6 +80,7 @@ export function fakeDb(
       gt: (c: string, v: string) => (filtros.push((r) => r[c] != null && String(r[c]) > v), q),
       gte: (c: string, v: string) => (filtros.push((r) => r[c] != null && String(r[c]) >= v), q),
       lt: (c: string, v: string) => (filtros.push((r) => r[c] != null && String(r[c]) < v), q),
+      lte: (c: string, v: string) => (filtros.push((r) => r[c] != null && String(r[c]) <= v), q),
       is: (c: string, v: unknown) => (filtros.push((r) => (r[c] ?? null) === v), q),
       in: (c: string, vs: unknown[]) => (filtros.push((r) => vs.includes(r[c])), q),
       order: (col: string, o?: { ascending?: boolean }) => ((orden = { col, asc: o?.ascending !== false }), q),

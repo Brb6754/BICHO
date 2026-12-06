@@ -6,18 +6,20 @@ import { tenantManageBookingUrl } from '@/lib/urls';
 import { esServicio } from '@/lib/meetings/kinds';
 import { tocaRecordatorio, ventanaRecordatorio } from '@/lib/regresan/recordatorios';
 
-// Recordatorio automático de cita (módulo "Clientes que regresan").
+// Recordatorio automático de cita: incluido en TODOS los planes (decisión
+// de Bruno, dic 2026). Antes solo corría con "Clientes que regresan"
+// (regresan_enabled); lo demás de ese módulo sigue en Negocio/Pro.
 //
 // Lo llama Vercel Cron (vercel.json) una vez al día. Vercel manda
 // `Authorization: Bearer $CRON_SECRET` cuando esa variable existe en el
 // proyecto; sin ella este endpoint rechaza TODO (falla cerrado), así que
 // nadie de fuera puede dispararlo para mandar mensajes cobrados.
 //
-// Canal: WhatsApp si el negocio tiene el extra prendido Y existe la
+// Canal: WhatsApp si el negocio no está apagado por el admin Y existe la
 // plantilla aprobada de recordatorio (WHATSAPP_TEMPLATE_REMINDER). Sin
 // esa plantilla NO se intenta: send.ts caería a la de confirmación y la
-// clienta leería "cita confirmada" otra vez. Si WhatsApp no sale, correo
-// (si la clienta dejó uno).
+// clienta leería "cita confirmada" otra vez. Si WhatsApp no sale (también
+// por el tope mensual de send.ts), correo (si la clienta dejó uno).
 //
 // Idempotente: cada cita se reclama (reminder_sent_at) ANTES de mandar.
 // Dos corridas encimadas no duplican un mensaje.
@@ -33,6 +35,7 @@ type Fila = {
   status: string;
   kind?: string | null;
   reminder_sent_at: string | null;
+  deposit_status?: string | null;
   customers: { name: string; phone: string | null; email: string | null } | null;
   service_types: { name: string } | null;
   tenants: {
@@ -41,7 +44,6 @@ type Fila = {
     timezone: string | null;
     accent_color: string | null;
     whatsapp_enabled?: boolean | null;
-    regresan_enabled?: boolean | null;
   } | null;
 };
 
@@ -60,10 +62,10 @@ export async function GET(request: Request) {
     .select('*, customers(name, phone, email), service_types(name), tenants!inner(*)')
     .eq('status', 'confirmed')
     .is('reminder_sent_at', null)
-    .eq('tenants.regresan_enabled', true)
     .gt('starts_at', desde)
     .lte('starts_at', hasta)
     .order('starts_at')
+    // shortcut: 500 citas por corrida entre todos los negocios; si se llega, paginar.
     .limit(500);
 
   if (error) {
@@ -76,7 +78,8 @@ export async function GET(request: Request) {
   const resumen = { revisadas: 0, whatsapp: 0, correo: 0, sinCanal: 0 };
 
   for (const cita of (data ?? []) as unknown as Fila[]) {
-    if (!cita.tenants?.regresan_enabled || !esServicio(cita) || !tocaRecordatorio(cita, now)) continue;
+    // Anticipo sin pagar (db/061): apartado que el cron de citas libera; no se recuerda.
+    if (!cita.tenants || !esServicio(cita) || cita.deposit_status === 'pending' || !tocaRecordatorio(cita, now)) continue;
     resumen.revisadas += 1;
 
     // Reclamar antes de mandar: si otra corrida ya la tomó, no hay filas.

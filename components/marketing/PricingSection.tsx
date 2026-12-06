@@ -7,23 +7,26 @@ import { PLANES, PLAN_IDS, PRECIO_FUNDADOR_MXN, CUPO_FUNDADOR, type PlanId } fro
 
 // Tres planes (decisión de Bruno, 2026-11-11): Esencial $299, Negocio $499
 // (destacado), Pro $799. Precios y contenido salen de lib/billing/planes.ts;
-// aquí solo las líneas de venta. WhatsApp no aparece: es un extra aparte.
+// aquí solo las líneas de venta. La confirmación y el recordatorio por
+// WhatsApp van en los tres; la recepcionista y Cotiza son extras aparte.
 const INCLUDED: Record<PlanId, string[]> = {
   esencial: [
     'Tu página de reservas con tu logo, colores y servicios',
     'Agenda, clientes y servicios sin límite',
+    'Confirmación y recordatorio por WhatsApp',
     'Confirmación de cada cita por correo',
     'Tus clientes reagendan o cancelan solos',
   ],
   negocio: [
     'Todo lo de Esencial',
+    'Confirmación y recordatorio por WhatsApp',
     'Caja: ventas, gastos y corte del día',
-    'Recordatorio automático antes de cada cita',
     'Tarjeta de lealtad y clientes que regresan',
     'Inventario y comisiones por persona',
   ],
   pro: [
     'Todo lo de Negocio',
+    'Confirmación y recordatorio por WhatsApp',
     'Cotizaciones y reuniones',
     'Facturación con 100 timbres al mes',
     'Copiloto con IA (500 preguntas al mes)',

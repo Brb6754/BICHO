@@ -1,8 +1,18 @@
 # WhatsApp: qué hay que hacer fuera del código
 
-El extra ya está construido y se prende por negocio desde el panel. Lo
-que falta es del lado de Meta, y nada de eso se puede automatizar desde
-aquí.
+**La confirmación y el recordatorio de cita por WhatsApp van incluidos en
+los tres planes** (Esencial, Negocio y Pro), sin costo extra, desde un solo
+número de bicho. `tenants.whatsapp_enabled` viene prendido para todos
+(`db/063_whatsapp_avisos_incluidos.sql`); el switch del panel de admin
+queda como interruptor de emergencia. La recepcionista IA y Cotiza siguen
+siendo de Pro (secciones 5 y 6). Lo que falta es del lado de Meta, y nada
+de eso se puede automatizar desde aquí.
+
+**Tope: 300 avisos al mes por negocio** (`TOPE_AVISOS_WHATSAPP_MES` en
+`lib/billing/planes.ts`, se cuentan los `sent` del mes calendario en
+`whatsapp_messages`). Pasado el tope no se llama a Meta: queda `skipped`
+con el motivo y el aviso sale por correo si la clienta dejó uno. Protege
+el costo del número compartido.
 
 Mientras falte, **no se rompe nada**: cada intento de envío queda
 registrado en `whatsapp_messages` con `status = 'skipped'` y el motivo, y
@@ -21,11 +31,11 @@ la reserva se crea igual.
    aparece en la primera pantalla dura 24 horas y no sirve para
    producción.
 
-## 2. La plantilla
+## 2. Las dos plantillas (confirmación y recordatorio)
 
-Una plantilla de utilidad, en español, con **cinco** variables en este
-orden exacto — el código las manda posicionalmente, así que si cambias el
-orden en Meta hay que cambiarlo en `lib/whatsapp/send.ts`:
+Dos plantillas de utilidad, en español, cada una con **cinco** variables en
+este orden exacto — el código las manda posicionalmente, así que si cambias
+el orden en Meta hay que cambiarlo en `lib/whatsapp/send.ts`:
 
 | # | Contenido |
 |---|---|
@@ -35,22 +45,36 @@ orden en Meta hay que cambiarlo en `lib/whatsapp/send.ts`:
 | `{{4}}` | Cuándo, ya formateado ("Miércoles 23 de septiembre, 10:00") |
 | `{{5}}` | Liga para ver/cambiar/cancelar la cita |
 
-Ejemplo de cuerpo:
+**Confirmación** (sale al reservar, `/api/reservar`). Nombre sugerido
+`confirmacion_cita` → `WHATSAPP_TEMPLATE_CONFIRMATION`.
 
 > Hola {{1}}, tu cita en {{2}} quedó agendada.
 > {{3}} · {{4}}
 > Puedes cambiarla o cancelarla aquí: {{5}}
 
+**Recordatorio** (cron diario `/api/cron/recordatorios`, 15:00 UTC, citas
+de las siguientes 36 h; una vez por cita). Nombre sugerido
+`recordatorio_cita` → `WHATSAPP_TEMPLATE_REMINDER`. Sin esta variable el
+recordatorio sale solo por correo (nunca se reusa la de confirmación).
+
+> Hola {{1}}, te recordamos tu cita en {{2}}.
+> {{3}} · {{4}}
+> Si no puedes ir, cámbiala o cancélala aquí: {{5}}
+
 Categoría: **Utility** (no Marketing — marketing cuesta ~3× más y se
-rechaza para confirmaciones). El nombre que le pongas va en
-`WHATSAPP_TEMPLATE_CONFIRMATION`.
+rechaza para confirmaciones).
+
+Si la clienta **contesta** a cualquiera de los dos, el webhook la manda al
+negocio de ese aviso (último `sent` a su teléfono en `whatsapp_messages`,
+o su conversación previa si es más reciente). Sin recepcionista recibe
+"<Negocio> todavía no atiende por WhatsApp. Puedes reservar aquí: <liga>".
 
 ## 3. Costo
 
 Tarifa de utilidad en México: **MX$0.15–0.20 por mensaje**, sin descuento
-por volumen a escala chica. Un negocio con 3–5 citas al día manda 150–260
-mensajes al mes ≈ **MX$25–50**, y el doble si algún día se agregan
-recordatorios.
+por volumen a escala chica. Con confirmación + recordatorio son 2 mensajes
+por cita: un negocio con 3–5 citas al día manda 180–300 al mes ≈
+**MX$36–60**. El tope de 300 deja el peor caso por negocio en ≈ MX$60/mes.
 
 Desde el **1 de octubre de 2026** Meta también cobra las plantillas de
 utilidad enviadas dentro de la ventana de 24 h, que antes eran gratis.

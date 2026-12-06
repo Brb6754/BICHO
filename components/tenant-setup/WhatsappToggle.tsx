@@ -6,6 +6,7 @@ import { MessageCircle } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { toast } from '@/components/tenant-dash/ui/Toast';
+import { TOPE_AVISOS_WHATSAPP_MES } from '@/lib/billing/planes';
 
 // Meta's utility-template rate for Mexico, worst tier (no volume
 // discount, which is where a single small business sits). Used only to
@@ -14,7 +15,8 @@ import { toast } from '@/components/tenant-dash/ui/Toast';
 // card rather than trusted forever.
 const MXN_PER_MESSAGE = 0.2;
 
-// One switch, two panels: the internal team sees it on a business's page,
+// Included in every plan and on by default (db/063): the switch is an
+// emergency brake, not a sale. One switch, two panels: the internal team sees it on a business's page,
 // the reseller sees the same thing on theirs. Both call the same action,
 // which decides for itself whether the caller is allowed.
 export function WhatsappToggle({
@@ -67,7 +69,7 @@ export function WhatsappToggle({
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-medium text-ink">Confirmación por WhatsApp</p>
+            <p className="font-medium text-ink">Confirmación y recordatorio por WhatsApp</p>
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
                 enabled ? 'bg-success-soft text-success' : 'bg-elevated text-muted'
@@ -83,8 +85,8 @@ export function WhatsappToggle({
 
           <p className="mt-1.5 text-sm leading-relaxed text-muted">
             {enabled
-              ? 'Cada cita nueva le llega al cliente por WhatsApp, además del correo.'
-              : 'Hoy el cliente solo recibe correo — y solo si dejó uno. Con esto activado también le llega por WhatsApp.'}
+              ? `Incluido en todos los planes. La confirmación y el recordatorio le llegan al cliente por WhatsApp (hasta ${TOPE_AVISOS_WHATSAPP_MES} al mes; después, por correo).`
+              : 'Apagado a mano: el cliente solo recibe correo, y solo si dejó uno.'}
           </p>
         </div>
       </div>
@@ -92,7 +94,9 @@ export function WhatsappToggle({
       <div className="rounded-2xl bg-elevated px-4 py-3 text-sm">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-muted">Mensajes este mes</span>
-          <span className="font-semibold tabular-nums text-ink">{sentThisMonth}</span>
+          <span className="font-semibold tabular-nums text-ink">
+            {sentThisMonth} / {TOPE_AVISOS_WHATSAPP_MES}
+          </span>
         </div>
         <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-muted">

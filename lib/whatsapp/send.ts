@@ -3,15 +3,21 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { appointmentWhen } from '@/lib/dates/tenantTime';
 import { toE164Mx } from './phone';
 import { enviarPlantilla } from './media';
+import { avisosEnviadosEsteMes } from './addonStatus';
+import { TOPE_AVISOS_WHATSAPP_MES } from '@/lib/billing/planes';
 
-// WhatsApp confirmations, as a paid add-on.
+// WhatsApp confirmations and reminders, included in every plan and sent
+// from bicho's shared number.
 //
-// Three guards stand between a booking and a charge, in this order:
-//   1. the tenant's `whatsapp_enabled` flag — a business that doesn't pay
-//      for the add-on never generates a message;
+// Guards stand between a booking and a charge, in this order:
+//   1. the tenant's `whatsapp_enabled` flag — on for everyone (db/063);
+//      the admin can still switch a business off as an emergency brake;
 //   2. the platform credentials — missing env means "not set up yet",
 //      not "error on every booking";
-//   3. a phone number that can actually be dialled.
+//   3. a phone number that can actually be dialled;
+//   4. the template for this kind of message;
+//   5. the monthly cap (TOPE_AVISOS_WHATSAPP_MES) — past it the caller
+//      falls back to email.
 // Each one that stops a send is recorded as `skipped`, so the reason is
 // visible later instead of being a message that just never arrived.
 //
@@ -83,8 +89,8 @@ export async function sendBookingWhatsApp({
   const to = toE164Mx(customerPhone ?? '');
 
   if (!whatsappEnabled) {
-    // Not logged: a business without the add-on shouldn't accumulate rows
-    // for messages it never asked for.
+    // Not logged: a business switched off by the admin shouldn't
+    // accumulate rows for messages nobody meant to send.
     return { status: 'skipped', reason: 'addon-off' };
   }
 
@@ -107,6 +113,11 @@ export async function sendBookingWhatsApp({
   if (!templateName) {
     await log({ tenantId, bookingId, kind, toPhone: to, status: 'skipped', error: `Falta la plantilla para "${kind}"` });
     return { status: 'skipped', reason: 'no-template' };
+  }
+
+  if ((await avisosEnviadosEsteMes(createAdminClient(), tenantId)) >= TOPE_AVISOS_WHATSAPP_MES) {
+    await log({ tenantId, bookingId, kind, toPhone: to, status: 'skipped', error: `Tope mensual de ${TOPE_AVISOS_WHATSAPP_MES} avisos alcanzado` });
+    return { status: 'skipped', reason: 'tope' };
   }
 
   try {

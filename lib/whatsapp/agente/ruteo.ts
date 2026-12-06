@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { planDe } from '@/lib/billing/planes';
+import { toE164Mx } from '@/lib/whatsapp/phone';
 
 // ¿A qué negocio le escribe esta persona?
 //
@@ -8,8 +9,10 @@ import { planDe } from '@/lib/billing/planes';
 //      a. el mensaje trae el código del link de la página de reservas
 //         (wa.me/<num>?text=Hola%20<slug>) → ese negocio, aunque antes
 //         haya hablado con otro;
-//      b. si no, la conversación más reciente de ese teléfono EN ESE
-//         número;
+//      b. si no, lo más reciente entre: la conversación de ese teléfono
+//         EN ESE número, y el último aviso (confirmación/recordatorio)
+//         que bicho le mandó (whatsapp_messages, db/021). Así quien
+//         contesta a su confirmación cae en el negocio de esa cita;
 //      c. si no, no se sabe: se le pregunta.
 //   3. Llegó a un número que no es ninguno de los dos → se ignora.
 
@@ -82,14 +85,29 @@ export async function resolverTenant(
 
   const { data: previa } = await db
     .from('whatsapp_conversaciones')
-    .select('tenant_id')
+    .select('tenant_id, last_message_at')
     .eq('telefono', from)
     .eq('phone_number_id', phoneNumberId)
     .order('last_message_at', { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (previa?.tenant_id) {
-    const { data } = await db.from('tenants').select('*').eq('id', previa.tenant_id).maybeSingle();
+  // Se lee el log de envíos y no se escribe una conversación al mandar:
+  // Meta manda `from` como 521… y el log guarda 52… (toE164Mx), y el log
+  // ya existe con o sin db/056. Sin la tabla, `aviso` llega null.
+  const { data: aviso } = await db
+    .from('whatsapp_messages')
+    .select('tenant_id, created_at')
+    .eq('to_phone', toE164Mx(from) ?? from)
+    .eq('status', 'sent')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const tenantId =
+    aviso?.tenant_id && (!previa?.tenant_id || Date.parse(String(aviso.created_at)) > Date.parse(String(previa.last_message_at)))
+      ? aviso.tenant_id
+      : previa?.tenant_id;
+  if (tenantId) {
+    const { data } = await db.from('tenants').select('*').eq('id', tenantId).maybeSingle();
     if (data) return { tipo: 'tenant', tenant: data as TenantAgente, porPlataforma: true };
   }
 

@@ -120,8 +120,8 @@ export default function GuiaNoShowPage() {
           <h2>Qué hace bicho y qué no</h2>
           <ul>
             <li>
-              <strong>Sí:</strong> confirmación al agendar con link para cambiar o cancelar (todos los planes), y{' '}
-              <Link href="/funciones/recordatorios">recordatorio automático</Link> antes de la cita (plan Negocio).
+              <strong>Sí:</strong> confirmación al agendar con link para cambiar o cancelar, y{' '}
+              <Link href="/funciones/recordatorios">recordatorio automático</Link> antes de la cita, por WhatsApp y en todos los planes.
             </li>
             <li>
               <strong>Sí:</strong> la lista de <Link href="/funciones/clientes-que-regresan">clientas que ya les toca volver</Link>, para
@@ -142,7 +142,7 @@ export default function GuiaNoShowPage() {
           { href: '/guias/precios-servicios-salon', nombre: 'Cómo ponerle precio a tus servicios', texto: 'La cuenta para no trabajar gratis.' },
         ]}
       />
-      <Cierre titulo={<>Confirmación y recordatorio, sin que lo mandes tú</>} texto="Tu agenda en línea manda la confirmación sola, y con el plan Negocio también el recordatorio. 15 días gratis, sin tarjeta." />
+      <Cierre titulo={<>Confirmación y recordatorio, sin que lo mandes tú</>} texto="Tu agenda en línea manda la confirmación y el recordatorio solos, por WhatsApp, en todos los planes. 15 días gratis, sin tarjeta." />
     </Marco>
   );
 }

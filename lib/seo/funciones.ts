@@ -3,7 +3,7 @@
 // lib/billing/planes.ts (planMinimoPara), nunca escrito a mano aquí.
 //
 // Solo lo que existe hoy en el producto. Donde hay un límite real (los
-// recordatorios por WhatsApp dependen de un extra, la facturación pide tu
+// avisos por WhatsApp tienen tope mensual, la facturación pide tu
 // sello del SAT, no hay anticipos) se dice en la propia página.
 
 import type { Modulo } from '@/lib/billing/planes';
@@ -69,11 +69,11 @@ export const FUNCIONES: Funcion[] = [
   {
     slug: 'recordatorios',
     nombre: 'Recordatorios de citas',
-    modulo: 'regresan',
+    modulo: 'reservas',
     keyword: 'recordatorios de citas por WhatsApp',
     titulo: 'Recordatorios automáticos de citas · bicho',
     descripcion:
-      'Recordatorio automático por correo antes de cada cita, con link para reagendar. Menos clientes que no llegan. Incluido en el plan Negocio.',
+      'Recordatorio automático antes de cada cita, por correo o por WhatsApp, con link para reagendar. Menos clientes que no llegan. Incluido en todos los planes.',
     h1: 'Recordatorios de citas automáticos',
     bajada:
       'La mayoría de las citas que no llegan no son mala fe: se les olvidó. Un recordatorio a tiempo, con un link para cambiar la hora, convierte el plantón en un aviso.',
@@ -90,9 +90,9 @@ export const FUNCIONES: Funcion[] = [
       'Si no puede, toca el link y cambia la hora ella misma.',
     ],
     faqs: [
-      { q: '¿El recordatorio llega por WhatsApp?', a: 'Por correo viene incluido en el plan Negocio. Por WhatsApp es un extra que se activa por negocio (Meta cobra cada mensaje); si te interesa, escríbenos y lo vemos contigo.' },
+      { q: '¿El recordatorio llega por WhatsApp?', a: 'Sí, si tu clienta dejó su teléfono. Sale desde el número de bicho con el nombre de tu negocio, en todos los planes y sin costo extra (hasta 300 avisos al mes por negocio; pasado eso, sale por correo).' },
       { q: '¿Cuánto tiempo antes llega?', a: 'El sistema corre una vez al día y manda el recordatorio de las citas de las siguientes horas, normalmente el día anterior. Las citas agendadas hace un rato no reciben recordatorio, porque ya tienen su confirmación.' },
-      { q: '¿Qué plan lo incluye?', a: 'El recordatorio automático viene con Clientes que regresan, en el plan Negocio ($499 MXN al mes). La confirmación al momento de agendar viene en todos los planes.' },
+      { q: '¿Qué plan lo incluye?', a: 'Todos. La confirmación al agendar y el recordatorio antes de la cita vienen desde el plan Esencial.' },
     ],
     relacionadas: ['clientes-que-regresan', 'reservas-en-linea', 'lealtad'],
     giros: ['pestanas', 'consultorios', 'spa'],

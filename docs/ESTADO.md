@@ -24,7 +24,18 @@
 - UI (19 nov): Anticipos con página propia en Dinero para todos los planes; landing sin scroll lateral en teléfono y recordatorios mostrados como correo; panel de vendedores rehecho para el celular (recibo "te queda", alta rápida, toasts); Facturas/Reuniones/Mi marca/Referidos sin cortes a 375 px y sin mensajes de migración a la dueña. Decidir: si bicho le cobra al vendedor los mensajes de WhatsApp.
 - Add-on Boost de clientes (Negocio/Pro, $399/mes, 300 msj/mes): lista VIP de cancelaciones + horas flojas con descuento de 20 min, panel `/dashboard/boost`, demo `/panel/boost`, cron diario `/api/cron/boost`. Migración `db/058` SIN correr, plantillas `WHATSAPP_TEMPLATE_BOOST_VIP/FLOJAS` sin aprobar, sin cobro. Ver WHATSAPP_SETUP.md → "Boost".
 
+- Confirmación y recordatorio por WhatsApp **incluidos en los 3 planes** (dic 2026), desde el número compartido:
+  - `whatsapp_enabled` prendido para todos (`db/063_whatsapp_avisos_incluidos.sql` SIN correr); el switch del admin queda de emergencia.
+  - El cron de recordatorios ya no pide `regresan` (Esencial también recibe). WhatsApp con respaldo de correo.
+  - Tope 300 avisos/mes por negocio (`TOPE_AVISOS_WHATSAPP_MES`); pasado, sale por correo.
+  - Si la clienta contesta, cae en el negocio del último aviso (`whatsapp_messages`), no en "¿con qué negocio?".
+  - Formulario de reserva avisa "Te enviaremos la confirmación y un recordatorio por WhatsApp."
+
 ## Pendiente de Bruno
+- WhatsApp de avisos (ver WHATSAPP_SETUP.md):
+  1. Correr `db/021_whatsapp_addon.sql` si no está, luego `db/056_whatsapp_agente.sql` y `db/063_whatsapp_avisos_incluidos.sql`.
+  2. Crear y aprobar en Meta las plantillas de confirmación y recordatorio (Utility, 5 variables).
+  3. Cargar en Vercel: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_CONFIRMATION`, `WHATSAPP_TEMPLATE_REMINDER`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`.
 - Correr `db/055_directorio.sql`.
 - Google Business Profile y Bing Webmaster (importar desde Search Console).
 - Chip para WhatsApp → `WHATSAPP_CONTACTO` en `lib/seo/sitio.ts` + Meta según `WHATSAPP_SETUP.md`.
@@ -37,8 +48,8 @@
   5. Comisión de aliados.
 
 ## Bugs y huecos conocidos
-- `planes.ts` dice "recordatorios por correo" en Esencial, pero el cron solo corre con `regresan` (Negocio).
 - No está claro con qué plan arranca la prueba de 15 días.
+- Los avisos por WhatsApp ya se prometen en los 3 planes, pero no salen hasta que estén las plantillas y variables de Meta (mientras, correo).
 - `MENSAJES.md` y la nota del vault tienen precios viejos ($300).
 - Dev server :3005 roto (Turbopack + next/font Archivo). Para revisar, usar worktree + `next dev --webpack`.
 

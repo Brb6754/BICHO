@@ -182,7 +182,7 @@ export function CustomerForm({
             placeholder="618 123 4567"
           />
           <p id="booking-phone-help" className="mt-1.5 text-xs text-muted">
-            Por si el negocio necesita avisarte de un cambio. No se usa para nada más.
+            Te enviaremos la confirmación y un recordatorio por WhatsApp.
           </p>
           {show('phone') && phoneError && <p id="booking-phone-error" className="mt-1 text-xs text-error">{phoneError}</p>}
         </div>

@@ -200,9 +200,9 @@ export async function updateTenantPage(tenantId: string, blocks: unknown) {
 // businesses they brought — the same rule that governs branding and the
 // owner's login.
 //
-// This is a billing switch, not a preference: while it is on, every
-// confirmation costs real money (see db/021_whatsapp_addon.sql), so it
-// has to be impossible to turn on for someone else's business.
+// Since db/063 the avisos are included in every plan and on by default;
+// this stays as the emergency brake. Every message still costs bicho real
+// money (db/021), so only the team or the reseller may flip it.
 export async function setTenantWhatsapp(tenantId: string, enabled: boolean) {
   await requireTenantManager(tenantId);
 

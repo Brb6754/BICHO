@@ -6,7 +6,7 @@ import { BichoBug, CircleStamp, GridField, LimeArrow, Sparkle } from '../Flouris
 import { MarketingNav } from '../MarketingNav';
 import { MarketingFooter } from '../MarketingFooter';
 import { Medicion } from './Medicion';
-import { WHATSAPP_CONTACTO, urlWhatsApp, type Faq } from '@/lib/seo/sitio';
+import { WHATSAPP_CONTACTO, textoAlta, urlAlta, urlWhatsApp, type Faq } from '@/lib/seo/sitio';
 
 // Piezas de las páginas de búsqueda (/para, /funciones, /guias) y de la
 // landing. Server components: nada aquí manda JS al navegador salvo la nav.
@@ -146,8 +146,8 @@ export function Cabecera({
           </h1>
           <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-[#E3DEFA]">{bajada}</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <PillLink href="/registro" tone="lime" className="justify-between sm:justify-start">
-              Prueba 15 días gratis
+            <PillLink href={urlAlta()} tone="lime" className="justify-between sm:justify-start">
+              {textoAlta()}
             </PillLink>
             {secundario && (
               <PillLink href={secundario.href} tone="outlineOnDark" className="justify-center">
@@ -180,8 +180,8 @@ export function Cierre({ titulo, texto }: { titulo: React.ReactNode; texto: stri
         </h2>
         <p className="relative mt-4 max-w-xl text-[15px] leading-relaxed text-[#B9B1E6]">{texto}</p>
         <div className="relative mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <PillLink href="/registro" tone="lime" className="justify-between sm:justify-start">
-            Prueba 15 días gratis
+          <PillLink href={urlAlta()} tone="lime" className="justify-between sm:justify-start">
+            {textoAlta()}
           </PillLink>
           <PillLink href="/#demos" tone="outlineOnDark" className="justify-center">
             Ve un demo real

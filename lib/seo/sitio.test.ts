@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { ldSoftware, urlOg, urlWhatsApp } from './sitio';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { INSTAGRAM_DM, ldSoftware, urlAlta, urlOg, urlWhatsApp } from './sitio';
 import { FUNCIONES } from './funciones';
 import { GIROS } from './giros';
 import { GUIAS } from './guias';
@@ -10,6 +10,16 @@ describe('SEO de bicho', () => {
     expect(offers.map((o) => o.price)).toEqual(['299.00', '399.00', '499.00', '799.00']);
     expect(offers.every((o) => o.priceCurrency === 'MXN')).toBe(true);
   });
+  it('registro cerrado: los botones van al contacto y el JSON-LD a #contacto', () => {
+    expect(urlAlta('negocio')).toBe(INSTAGRAM_DM);
+    expect(ldSoftware('x').offers.every((o) => o.url.endsWith('/#contacto'))).toBe(true);
+  });
+  it('registro abierto (NEXT_PUBLIC_REGISTRO_ABIERTO=1): vuelve a /registro con el plan', () => {
+    vi.stubEnv('NEXT_PUBLIC_REGISTRO_ABIERTO', '1');
+    expect(urlAlta('negocio')).toBe('/registro?plan=negocio');
+    expect(ldSoftware('x').offers[0].url).toMatch(/\/registro\?plan=esencial$/);
+  });
+  afterEach(() => vi.unstubAllEnvs());
   it('la imagen OG no repite la marca y escapa el título', () => {
     expect(urlOg('Caja · bicho')).toMatch(/\/og\?t=Caja$/);
     expect(urlOg('a&b')).toContain('a%26b');

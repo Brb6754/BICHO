@@ -18,6 +18,9 @@ export function Medicion() {
         track('cta_registro', { pagina: location.pathname, plan: new URL(href, location.origin).searchParams.get('plan') ?? 'ninguno' });
       } else if (a.dataset.evento) {
         track(a.dataset.evento, { pagina: location.pathname });
+      } else if (href.startsWith('https://ig.me/') || href.startsWith('https://wa.me/')) {
+        // Botones de "Quiero mi cuenta" mientras el registro está cerrado.
+        track('cta_alta', { pagina: location.pathname });
       }
     }
     document.addEventListener('click', onClick);

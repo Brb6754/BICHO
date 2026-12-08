@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { BichoLogo } from './BichoLogo';
 import { PillLink, focusRingOnDark, focusRingOnLight } from './Primitives';
+import { textoAlta, urlAlta } from '@/lib/seo/sitio';
 
 // This nav is shared by the homepage AND the legal pages (/privacidad,
 // /terminos) — these section ids only exist on the homepage. Smooth-
@@ -29,7 +30,7 @@ function scrollToSection(id: string, onDone?: () => void) {
 const MENUS = {
   producto: {
     base: '/',
-    cta: { href: '/registro', label: 'Prueba 15 días gratis' },
+    cta: { href: urlAlta(), label: textoAlta() },
     links: [
       { id: 'como-funciona', label: 'Cómo funciona' },
       { id: 'modulos', label: 'Funciones' },

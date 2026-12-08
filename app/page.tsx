@@ -25,7 +25,7 @@ import { PricingSection } from '@/components/marketing/PricingSection';
 import { DemoTarjeta, FaqLista, JsonLd, Marco } from '@/components/marketing/seo/Piezas';
 import { EscenaDosLados, EscenaProducto, FichaGiro, IlustracionDolor, VistaTarjeta } from '@/components/marketing/seo/Graficos';
 import { GIROS } from '@/lib/seo/giros';
-import { CORREO_CONTACTO, ldFaq, ldOrganizacion, ldSoftware, metaPagina, urlDemo, type Faq } from '@/lib/seo/sitio';
+import { CORREO_CONTACTO, MENSAJE_ALTA, registroAbierto, textoAlta, urlAlta, ldFaq, ldOrganizacion, ldSoftware, metaPagina, urlDemo, type Faq } from '@/lib/seo/sitio';
 
 const TITULO = 'Agenda de citas en línea para salones de belleza · bicho';
 const DESCRIPCION =
@@ -132,8 +132,8 @@ export default function LandingPage() {
               atiendes; la agenda contesta.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <PillLink href="/registro" tone="lime" className="justify-between sm:justify-start">
-                Prueba 15 días gratis
+              <PillLink href={urlAlta()} tone="lime" className="justify-between sm:justify-start">
+                {textoAlta()}
               </PillLink>
               <PillLink href="#demos" tone="outlineOnDark" className="justify-center">
                 Ve un demo real
@@ -304,7 +304,7 @@ export default function LandingPage() {
       <FaqLista faqs={FAQS} titulo="Lo que nos preguntan antes de empezar" />
 
       {/* CIERRE */}
-      <section className="bg-white px-4 pb-20 sm:px-6 sm:pb-24">
+      <section id="contacto" className="scroll-mt-4 bg-white px-4 pb-20 sm:px-6 sm:pb-24">
         <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[32px] bg-[#5B34E8] px-6 py-14 sm:px-14 sm:py-16">
           <GridField />
           <span className="absolute right-12 top-1/2 hidden -translate-y-1/2 lg:block"><CircleStamp /></span>
@@ -314,11 +314,13 @@ export default function LandingPage() {
             Esta noche, que conteste <span className="text-[#D4F23A]">tu agenda</span>
           </h2>
           <p className="relative mt-5 max-w-xl text-[16px] leading-relaxed text-[#E3DEFA]">
-            Tu página de citas queda lista hoy. 15 días gratis, sin tarjeta, y si no te convence cancelas con un mensaje.
+            {registroAbierto()
+              ? 'Tu página de citas queda lista hoy. 15 días gratis, sin tarjeta, y si no te convence cancelas con un mensaje.'
+              : `${MENSAJE_ALTA} 15 días gratis, sin tarjeta, y si no te convence cancelas con un mensaje.`}
           </p>
           <div className="relative mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <PillLink href="/registro" tone="lime" className="justify-between sm:justify-start">
-              Prueba 15 días gratis
+            <PillLink href={urlAlta()} tone="lime" className="justify-between sm:justify-start">
+              {textoAlta()}
             </PillLink>
             <a href={`mailto:${CORREO_CONTACTO}`} className="inline-flex min-h-11 items-center justify-center text-sm font-semibold text-white underline underline-offset-2 sm:ml-4">
               ¿Dudas? Escríbenos

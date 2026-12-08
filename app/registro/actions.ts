@@ -6,6 +6,7 @@ import { slugError } from '@/lib/onboarding/slug';
 import { giroById } from '@/lib/onboarding/presets';
 import { normalizeMxWhatsapp } from '@/lib/onboarding/phone';
 import { sendSignupConfirmation, sendSignupNotice } from '@/lib/email/registro';
+import { MENSAJE_ALTA, registroAbierto } from '@/lib/seo/sitio';
 import { tenantConfirmEmailUrl, tenantShareUrl } from '@/lib/urls';
 import { canLinkReferral, normalizeReferralCode } from '@/lib/referidos/rules';
 import { banderasDelPlan, planDe } from '@/lib/billing/planes';
@@ -117,6 +118,8 @@ function validate(input: RegistroInput): string | null {
 }
 
 export async function registerBusiness(input: RegistroInput): Promise<RegistroResult> {
+  // Registro cerrado: nadie crea cuenta sola, ni llamando la acción directo.
+  if (!registroAbierto()) return { ok: false, error: MENSAJE_ALTA };
   // Bots que llenan todo: error genérico, nada se crea.
   if (input.website) return { ok: false, error: 'No se pudo crear tu cuenta.' };
   if (limited(`signup:${await clientIp()}`, MAX_SIGNUPS)) {

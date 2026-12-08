@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { BichoLogo, BichoTagline } from './BichoLogo';
 import { focusRingOnDark } from './Primitives';
 import { GIROS } from '@/lib/seo/giros';
-import { CORREO_CONTACTO } from '@/lib/seo/sitio';
+import { CORREO_CONTACTO, textoAlta, urlAlta } from '@/lib/seo/sitio';
 
 export function MarketingFooter() {
   return (
@@ -22,7 +22,7 @@ export function MarketingFooter() {
               <li><Link href="/funciones" className={`inline-block rounded-sm py-[5px] transition-colors hover:text-white ${focusRingOnDark}`}>Funciones</Link></li>
               <li><Link href="/#precios" className={`inline-block rounded-sm py-[5px] transition-colors hover:text-white ${focusRingOnDark}`}>Precios</Link></li>
               <li><Link href="/#demos" className={`inline-block rounded-sm py-[5px] transition-colors hover:text-white ${focusRingOnDark}`}>Demos</Link></li>
-              <li><Link href="/registro" className={`inline-block rounded-sm py-[5px] transition-colors hover:text-white ${focusRingOnDark}`}>Prueba gratis</Link></li>
+              <li><Link href={urlAlta()} className={`inline-block rounded-sm py-[5px] transition-colors hover:text-white ${focusRingOnDark}`}>{textoAlta()}</Link></li>
             </ul>
           </div>
           <div>

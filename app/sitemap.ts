@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { FUNCIONES } from '@/lib/seo/funciones';
 import { GIROS } from '@/lib/seo/giros';
 import { GUIAS } from '@/lib/seo/guias';
-import { urlAbsoluta, urlDemo } from '@/lib/seo/sitio';
+import { registroAbierto, urlAbsoluta, urlDemo } from '@/lib/seo/sitio';
 import { slugDirectorio } from '@/lib/directorio/directorio';
 import { negociosDelDirectorio } from '@/lib/directorio/servidor';
 
@@ -39,7 +39,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     pagina('/', 1, 'weekly'),
-    pagina('/registro', 0.8),
+    ...(registroAbierto() ? [pagina('/registro', 0.8)] : []),
     pagina('/funciones', 0.8),
     ...FUNCIONES.map((f) => pagina(`/funciones/${f.slug}`, 0.8)),
     ...GIROS.map((g) => pagina(`/para/${g.slug}`, 0.9)),

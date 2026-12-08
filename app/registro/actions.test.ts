@@ -41,6 +41,9 @@ vi.mock('@/lib/email/registro', () => ({
 
 const { registerBusiness } = await import('./actions');
 
+// El registro está cerrado por defecto; estas pruebas son del alta abierta.
+vi.stubEnv('NEXT_PUBLIC_REGISTRO_ABIERTO', '1');
+
 const input = {
   name: 'Barbería Prueba',
   giro: 'unas',
@@ -64,6 +67,15 @@ describe('registerBusiness', () => {
       error: null,
     });
     vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  it('con el registro cerrado no crea nada', async () => {
+    vi.stubEnv('NEXT_PUBLIC_REGISTRO_ABIERTO', '');
+    const r = await registerBusiness(input);
+    vi.stubEnv('NEXT_PUBLIC_REGISTRO_ABIERTO', '1');
+    expect(r.ok).toBe(false);
+    expect(inserts).toHaveLength(0);
+    expect(generateLink).not.toHaveBeenCalled();
   });
 
   it('completa el alta aunque fallen los dos correos', async () => {

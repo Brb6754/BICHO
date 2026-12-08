@@ -4,6 +4,7 @@ import { Reveal } from './Reveal';
 import { DotField } from './DotField';
 
 import { PLANES, PLAN_IDS, PRECIO_FUNDADOR_MXN, CUPO_FUNDADOR, type PlanId } from '@/lib/billing/planes';
+import { MENSAJE_ALTA, registroAbierto, urlAlta } from '@/lib/seo/sitio';
 
 // Cuatro planes: Esencial $299, Emprendedor $399 (dic 2026, citas o
 // pedidos), Negocio $499 (destacado), Pro $799. Precios y contenido salen de lib/billing/planes.ts;
@@ -93,17 +94,20 @@ export function PricingSection() {
                   </ul>
 
                   <a
-                    href={`/registro?plan=${id}`}
+                    href={urlAlta(id)}
                     className={`mt-8 inline-flex items-center justify-center rounded-full px-6 py-3.5 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#140F2E] focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
                       destacado ? 'bg-[#140F2E] text-[#D4F23A] hover:bg-[#2A1B5E]' : 'bg-[#140F2E]/[0.06] text-[#140F2E] hover:bg-[#140F2E]/[0.1]'
                     }`}
                   >
-                    Empezar prueba de 15 días
+                    {registroAbierto() ? 'Empezar prueba de 15 días' : 'Quiero mi cuenta'}
                   </a>
                 </div>
               );
             })}
           </div>
+          {!registroAbierto() && (
+            <p className="mt-8 text-center text-[15px] font-semibold leading-snug text-[#140F2E]">{MENSAJE_ALTA}</p>
+          )}
           <p className="mt-6 text-center text-[13px] leading-snug text-[#6A6488]">
             Cambias de plan o cancelas cuando quieras. Si cancelas, tu página deja de recibir citas nuevas y tus datos siguen
             siendo tuyos.

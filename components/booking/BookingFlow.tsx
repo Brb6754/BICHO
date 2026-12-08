@@ -89,6 +89,8 @@ type Props = {
   logoUrl?: string | null;
   /** Teléfono real del negocio: salida cuando hay anticipo y no hay link de pago. */
   contact?: ContactoNegocio | null;
+  /** WhatsApp Cloud API configurado en el servidor: decide qué canal prometer. */
+  whatsappLive?: boolean;
 
   // ── Injection points, both optional ──────────────────────────────
   // A real tenant page passes neither and gets the real behaviour:
@@ -134,6 +136,7 @@ export default function BookingFlow({
   serviceHint,
   logoUrl,
   contact,
+  whatsappLive = false,
   loadSlots,
   onSubmitBooking,
   manageUrl,
@@ -569,6 +572,7 @@ export default function BookingFlow({
           bookingId={bookingId}
           manageUrl={manageUrl ?? tenantManageBookingUrl(slug, bookingId)}
           calendarUrl={googleCalendarUrl()}
+          customerPhone={customer.phone}
           emailed={Boolean(customer.email)}
           onBookAnother={resetFlow}
           anticipo={anticipo}
@@ -818,6 +822,7 @@ export default function BookingFlow({
               values={customer}
               onChange={(next) => setCustomer((c) => ({ ...c, ...next }))}
               showErrors={showFormErrors}
+              whatsappLive={whatsappLive}
             />
           </div>
         )}

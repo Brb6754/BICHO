@@ -1,13 +1,14 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Check, Loader2, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { Check, Loader2, MessageCircle, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
 import { formatoPesos } from '@/lib/caja/resumen';
 import { formatFolio } from '@/lib/quotes/totals';
 import { addDaysKey } from '@/lib/dates/tenantTime';
 import { DIAS_MAX_ADELANTE, MAX_CANTIDAD, nombreLinea, totalPedidoCents } from '@/lib/pedidos/logica';
+import { waGuardarHref } from '@/lib/whatsapp/phone';
 
 // El carrito de /pedir (db/064). Celular primero: el catálogo arriba, una
 // barra fija abajo con el total que lleva a "Tu pedido", y ahí los datos.
@@ -37,6 +38,7 @@ export function PedidoFlow({
   domicilio,
   hoy,
   privacidadUrl,
+  whatsappLive = false,
 }: {
   slug: string;
   businessName: string;
@@ -45,12 +47,14 @@ export function PedidoFlow({
   /** Día del negocio, YYYY-MM-DD. */
   hoy: string;
   privacidadUrl: string;
+  /** WhatsApp Cloud API configurado en el servidor: decide qué canal prometer. */
+  whatsappLive?: boolean;
 }) {
   const [lineas, setLineas] = useState<Linea[]>([]);
   const [entrega, setEntrega] = useState<'recoger' | 'domicilio'>('recoger');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [listo, setListo] = useState<{ folio: number; totalCents: number } | null>(null);
+  const [listo, setListo] = useState<{ folio: number; totalCents: number; telefono: string; emailed: boolean; direccion: string } | null>(null);
 
   const variantes = useMemo(() => {
     const m = new Map<string, { v: VariantePublica; p: ProductoPublico }>();
@@ -104,7 +108,13 @@ export function PedidoFlow({
         setError(body?.error ?? 'No se pudo enviar tu pedido. Inténtalo otra vez.');
         return;
       }
-      setListo({ folio: body.folio, totalCents: body.total_cents });
+      setListo({
+        folio: body.folio,
+        totalCents: body.total_cents,
+        telefono: String(fd.get('telefono') ?? ''),
+        emailed: Boolean(fd.get('email')),
+        direccion: String(fd.get('direccion') ?? '').trim(),
+      });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch {
       setError('Sin conexión. Revisa tu internet e inténtalo otra vez.');
@@ -114,6 +124,15 @@ export function PedidoFlow({
   }
 
   if (listo) {
+    const guardarHref = waGuardarHref(
+      listo.telefono,
+      [
+        `Mi pedido en ${businessName}`,
+        `Folio #${formatFolio(listo.folio)} · ${formatoPesos(listo.totalCents)}`,
+        entrega === 'domicilio' ? `Envío a domicilio${listo.direccion ? `: ${listo.direccion}` : ''}` : 'Paso a recogerlo',
+        enCarrito.map((l) => `${l.cantidad}× ${nombreLinea(l.p.nombre, l.v.nombre)}`).join(', '),
+      ].join('\n')
+    );
     return (
       <div className="rounded-3xl bg-surface p-6 text-center shadow-sm ring-1 ring-border sm:p-8" role="status">
         <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-success-soft text-success">
@@ -122,9 +141,23 @@ export function PedidoFlow({
         <h2 className="mt-4 text-xl font-semibold text-ink">¡Pedido enviado!</h2>
         <p className="mt-2 text-[15px] leading-relaxed text-muted">
           {businessName} recibió tu pedido <strong className="text-ink">#{formatFolio(listo.folio)}</strong> por{' '}
-          <strong className="text-ink">{formatoPesos(listo.totalCents)}</strong>. Te enviaremos la confirmación de tu pedido por WhatsApp.
+          <strong className="text-ink">{formatoPesos(listo.totalCents)}</strong>.
+          {whatsappLive
+            ? ' Te enviaremos la confirmación de tu pedido por WhatsApp.'
+            : listo.emailed
+              ? ' Te enviamos la confirmación por correo.'
+              : ''}
         </p>
         <p className="mt-3 text-sm text-muted">Pagas al recibir o por transferencia; el negocio te dice cómo.</p>
+        <a
+          href={guardarHref}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-5 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-border bg-surface px-6 text-sm font-medium text-ink transition-colors hover:border-primary/40"
+        >
+          <MessageCircle className="h-4 w-4" aria-hidden="true" />
+          Guardar en mi WhatsApp
+        </a>
       </div>
     );
   }
@@ -180,7 +213,7 @@ export function PedidoFlow({
                 <Label htmlFor="pd-tel">WhatsApp</Label>
                 <Input id="pd-tel" name="telefono" required type="tel" inputMode="tel" autoComplete="tel" placeholder="618 123 4567" className="w-full tabular-nums" aria-describedby="pd-tel-ayuda" />
                 <p id="pd-tel-ayuda" className="text-[13px] text-muted">
-                  Te enviaremos la confirmación de tu pedido por WhatsApp.
+                  Te enviaremos la confirmación de tu pedido por {whatsappLive ? 'WhatsApp' : 'correo'}.
                 </p>
               </div>
               <div className="flex flex-col gap-1.5 sm:col-span-2">

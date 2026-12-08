@@ -17,3 +17,11 @@ export function toE164Mx(raw: string): string | null {
   if (digits.length >= 11 && digits.length <= 15) return digits;
   return null;
 }
+
+// "Guardar en mi WhatsApp": abre el chat del propio cliente ("Mensaje
+// para mí") con el texto ya escrito. Sin teléfono usable, wa.me sin
+// número deja que elija el chat — mejor eso que un link roto.
+export function waGuardarHref(phone: string | null | undefined, texto: string): string {
+  const to = toE164Mx(phone ?? '');
+  return `https://wa.me/${to ?? ''}?text=${encodeURIComponent(texto)}`;
+}

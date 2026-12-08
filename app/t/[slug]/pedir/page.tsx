@@ -171,6 +171,7 @@ export default async function PedirPage({ params }: { params: Promise<{ slug: st
             domicilio={ajustes?.pedidos_domicilio === true}
             hoy={dayKey(new Date(), tenant.timezone)}
             privacidadUrl={privacidadUrl}
+            whatsappLive={Boolean(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID)}
           />
         )}
       </div>

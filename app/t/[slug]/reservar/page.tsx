@@ -287,6 +287,7 @@ export default async function ReservarPage({ params }: { params: Promise<{ slug:
     services: services.map((s) => ({ ...s, anticipo: montoAnticipo(anticipos, s) })),
     contact: contactFromBlocks(pageBlocks),
     whatsappHref,
+    whatsappLive: Boolean(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID),
     resources: resourcesConServicios,
     timezone: tenant.timezone ?? null,
     // `|| undefined` and not `?? undefined`: an empty string saved from

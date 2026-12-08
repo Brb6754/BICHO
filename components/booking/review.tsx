@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { CalendarPlus, Check, ChevronDown, Clock3, MapPin, MessageCircle, Pencil, Phone } from 'lucide-react';
-import { dayKey, formatTime } from '@/lib/dates/tenantTime';
+import { dayKey, formatTime, longDate } from '@/lib/dates/tenantTime';
+import { waGuardarHref } from '@/lib/whatsapp/phone';
 import motion from './motion.module.css';
 import {
   contactoHref,
@@ -105,6 +106,7 @@ export function CustomerForm({
   values,
   onChange,
   showErrors,
+  whatsappLive = false,
 }: {
   values: CustomerFields;
   onChange: (next: Partial<CustomerFields>) => void;
@@ -112,6 +114,8 @@ export function CustomerForm({
   // left a field — never while they're still typing their name for the
   // first time.
   showErrors: boolean;
+  // Solo prometer WhatsApp cuando el envío está configurado en el servidor.
+  whatsappLive?: boolean;
 }) {
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [notesOpen, setNotesOpen] = useState(false);
@@ -182,7 +186,7 @@ export function CustomerForm({
             placeholder="618 123 4567"
           />
           <p id="booking-phone-help" className="mt-1.5 text-xs text-muted">
-            Te enviaremos la confirmación y un recordatorio por WhatsApp.
+            Te enviaremos la confirmación y un recordatorio por {whatsappLive ? 'WhatsApp' : 'correo'}.
           </p>
           {show('phone') && phoneError && <p id="booking-phone-error" className="mt-1 text-xs text-error">{phoneError}</p>}
         </div>
@@ -261,6 +265,7 @@ export function ConfirmationScreen({
   bookingId,
   manageUrl,
   calendarUrl,
+  customerPhone,
   emailed,
   onBookAnother,
   anticipo = null,
@@ -278,6 +283,7 @@ export function ConfirmationScreen({
   bookingId: string;
   manageUrl: string;
   calendarUrl: string;
+  customerPhone?: string;
   // Only claim an email was sent when one actually was.
   emailed: boolean;
   onBookAnother: () => void;
@@ -306,6 +312,19 @@ export function ConfirmationScreen({
   ]
     .filter(Boolean)
     .join('\n');
+  const fecha = longDate(startsAt, timezone);
+  const guardarHref = waGuardarHref(
+    customerPhone,
+    [
+      `Mi cita en ${businessName}`,
+      service.name,
+      `${fecha.charAt(0).toUpperCase()}${fecha.slice(1)} · ${formatTime(startsAt, timezone)}`,
+      location || null,
+      `Cambiar o cancelar: ${manageUrl}`,
+    ]
+      .filter(Boolean)
+      .join('\n')
+  );
 
   return (
     <div className="px-5 pb-8 pt-10 sm:px-8">
@@ -465,6 +484,15 @@ export function ConfirmationScreen({
             iPhone / Outlook
           </a>
         </div>
+        <a
+          href={guardarHref}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-border bg-surface px-6 text-sm font-medium text-ink transition-colors hover:border-primary/40"
+        >
+          <MessageCircle className="h-4 w-4" aria-hidden="true" />
+          Guardar en mi WhatsApp
+        </a>
         <a
           href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
           target="_blank"

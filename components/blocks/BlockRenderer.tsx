@@ -56,6 +56,8 @@ type BookingData = {
   contact?: ContactoNegocio | null;
   /** wa.me al número de bicho con el código del negocio; null = sin botón. */
   whatsappHref?: string | null;
+  /** Envío por WhatsApp configurado en el servidor (solo el booleano, nunca la llave). */
+  whatsappLive?: boolean;
 };
 
 // isDark/darkBase are optional so every existing caller (template
@@ -526,6 +528,7 @@ function BlockItem({
               resourceQuestion={bookingData.resourceQuestion}
               location={bookingData.location}
               contact={bookingData.contact}
+              whatsappLive={bookingData.whatsappLive}
             />
           </div>
         </div>
@@ -628,6 +631,7 @@ function LivePage({
             resourceQuestion={bookingData.resourceQuestion}
             location={bookingData.location}
             contact={bookingData.contact}
+            whatsappLive={bookingData.whatsappLive}
             serviceHint={services?.props.intro}
             logoUrl={branding.logoUrl}
           />

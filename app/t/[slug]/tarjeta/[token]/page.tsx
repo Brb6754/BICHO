@@ -20,7 +20,9 @@ import { isDemoSlug } from '@/lib/domains';
 import { estadoTarjeta, promoVigente, textoRegla, tokenValido, type EstadoTarjeta } from '@/lib/lealtad/tarjeta';
 import { REGLA_DEFAULT, type Promo } from '@/lib/lealtad/datos';
 import { promoDemo, TOKEN_DEMO } from '@/lib/lealtad/demo';
-import { tenantBookingPageUrl } from '@/lib/urls';
+import { tenantBookingPageUrl, tenantLoyaltyCardUrl } from '@/lib/urls';
+import { googleWalletConfig } from '@/lib/wallet/google';
+import { GoogleWalletBoton } from '@/components/tenant-public/GoogleWalletBoton';
 
 export const dynamic = 'force-dynamic';
 
@@ -163,6 +165,13 @@ export default async function TarjetaPage({ params }: { params: Promise<{ slug: 
             })}
           </ol>
         </section>
+
+        {/* Sin credenciales de Google (o en el demo, que no tiene tarjeta real) no hay botón. */}
+        {!esDemo && googleWalletConfig() && (
+          <div className="flex justify-center">
+            <GoogleWalletBoton href={`${tenantLoyaltyCardUrl(slug, token)}/google-wallet`} />
+          </div>
+        )}
 
         {vigentes.map((p) => (
           <section

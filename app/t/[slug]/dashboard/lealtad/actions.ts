@@ -1,11 +1,13 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireTenantStaff } from '@/lib/auth/tenantStaff';
 import { productosDe } from '@/lib/products';
 import { estadoTarjeta, nuevoToken } from '@/lib/lealtad/tarjeta';
 import { REGLA_DEFAULT } from '@/lib/lealtad/datos';
+import { actualizarPaseWallet } from '@/lib/wallet/pase';
 
 // Acciones del módulo de Lealtad. Todas: requireTenantStaff + módulo
 // prendido + service_role filtrando SIEMPRE por tenant_id (sin ese
@@ -95,7 +97,10 @@ export async function sumarSello(slug: string, cardId: string): Promise<Resp> {
     const { error } = await createAdminClient()
       .from('loyalty_stamps')
       .insert({ tenant_id: tenantId, card_id: cardId, source: 'manual', created_by: userId });
-    return error ? err(error) : listo(slug);
+    if (error) return err(error);
+    // El pase de Google Wallet (si lo guardó) se pone al día sin hacer esperar al dueño.
+    after(() => actualizarPaseWallet(tenantId, cardId));
+    return listo(slug);
   } catch (e) {
     return fallo(e);
   }
@@ -126,7 +131,9 @@ export async function canjear(slug: string, cardId: string): Promise<Resp> {
       reward: programa?.reward ?? REGLA_DEFAULT.premio,
       redeemed_by: userId,
     });
-    return error ? err(error) : listo(slug);
+    if (error) return err(error);
+    after(() => actualizarPaseWallet(tenantId, cardId));
+    return listo(slug);
   } catch (e) {
     return fallo(e);
   }

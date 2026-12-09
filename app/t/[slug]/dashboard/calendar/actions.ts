@@ -7,6 +7,7 @@ import { requireTenantStaff } from '@/lib/auth/tenantStaff';
 import { rescheduleBooking } from '@/lib/bookings/reschedule';
 import { after } from 'next/server';
 import { avisarCitaLiberada } from '@/lib/boost/motor';
+import { actualizarPaseDeCita } from '@/lib/wallet/pase';
 
 export async function cancelBooking(bookingId: string, slug: string) {
   const supabase = await createClient();
@@ -194,6 +195,9 @@ export async function markBookingAttendance(
     console.error('markBookingAttendance failed', error);
     return { error: 'No se pudo guardar. Intenta de nuevo.' };
   }
+
+  // El trigger de db/047 acaba de poner (o quitar) un sello: pase de Wallet al día.
+  after(() => actualizarPaseDeCita(tenantId, bookingId));
 
   revalidatePath(`/t/${slug}/dashboard/calendar`);
   revalidatePath(`/t/${slug}/dashboard`);

@@ -1,7 +1,8 @@
 import { requireTenantStaff, StaffAccessError } from '@/lib/auth/tenantStaff';
 import { productosDe } from '@/lib/products';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { correrAgente, type Turno } from '@/lib/copiloto/agente';
+import { correrAgente } from '@/lib/copiloto/agente';
+import { validarEntrada, detectarInyeccion, RESPUESTA_INYECCION } from '@/lib/copiloto/entrada';
 import { TOPE_COPILOTO_MES, mensajeTope } from '@/lib/billing/planes';
 import { preguntasCopilotoMes, registrarPreguntaCopiloto } from '@/lib/billing/planServer';
 
@@ -22,12 +23,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   }
   if (!(await productosDe(slug)).copiloto) return Response.json({ error: 'El copiloto no está activo.' }, { status: 403 });
 
-  const body = (await req.json().catch(() => null)) as { historial?: Turno[] } | null;
-  const historial = (body?.historial ?? [])
-    .filter((t) => (t.role === 'user' || t.role === 'assistant') && typeof t.content === 'string' && t.content.trim())
-    .slice(-12)
-    .map((t) => ({ role: t.role, content: t.content.slice(0, 4000) }));
-  if (historial.at(-1)?.role !== 'user') return Response.json({ error: 'Falta la pregunta.' }, { status: 400 });
+  // Forma, largo, invisibles y experto: todo se valida antes de tocar al modelo.
+  const entrada = validarEntrada(await req.json().catch(() => null));
+  if (!entrada.ok) return Response.json({ error: entrada.error }, { status: 400 });
+  const { historial, experto } = entrada;
+
+  // Inyección obvia: respuesta fija, sin llamar al modelo ni gastar del tope.
+  // Al log va el tenant y el patrón, nunca el texto (puede traer datos personales).
+  const patron = historial.filter((t) => t.role === 'user').map((t) => detectarInyeccion(t.content)).find(Boolean);
+  if (patron) {
+    console.warn('copiloto: posible inyección de prompt', { tenant: staff.tenantId, patron });
+    const fijo = [{ type: 'text', delta: RESPUESTA_INYECCION }, { type: 'done' }].map((e) => JSON.stringify(e) + '\n').join('');
+    return new Response(fijo, { headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' } });
+  }
 
   // Tope mensual por negocio (db/053). Sin la tabla, cuenta 0: sin tope, como antes.
   const tope = mensajeTope(await preguntasCopilotoMes(staff.tenantId, staff.timezone), TOPE_COPILOTO_MES, 'copiloto');
@@ -47,6 +55,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
           negocio: tenant?.name ?? slug,
           zona: staff.timezone ?? 'America/Mexico_City',
           historial,
+          experto,
         })) send(ev);
       } catch (e) {
         console.error('copiloto', e);

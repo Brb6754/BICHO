@@ -56,7 +56,7 @@ export default async function CopilotoPage({ params }: { params: Promise<{ slug:
           </Link>
         }
       />
-      <CopilotoChat />
+      <CopilotoChat slug={slug} />
     </>
   );
 }

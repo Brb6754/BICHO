@@ -4,6 +4,7 @@ import { promptDeSistema } from './esquema';
 import { ejecutarConsulta } from './frontera';
 import { buscarEnNotas } from './notas';
 import { buscarEnDocumentos } from './documentos';
+import type { ExpertoId } from './expertos';
 
 // El copiloto tiene exactamente tres herramientas y las tres LEEN. No hay
 // ninguna que escriba ni que mande mensajes: el peor caso de una
@@ -61,13 +62,14 @@ export async function* correrAgente(opts: {
   negocio: string;
   zona: string;
   historial: Turno[];
+  experto: ExpertoId;
 }): AsyncGenerator<Evento> {
   const client = new Anthropic();
   const hoy = new Intl.DateTimeFormat('es-MX', { dateStyle: 'full', timeStyle: 'short', timeZone: opts.zona }).format(new Date());
   // "Mañana" calculado aquí y no por el modelo: Haiku se equivocó de día
   // de la semana en la prueba en vivo ("mañana, jueves 30" un jueves 29).
   const manana = new Intl.DateTimeFormat('es-MX', { dateStyle: 'full', timeZone: opts.zona }).format(new Date(Date.now() + 86_400_000));
-  const system = promptDeSistema({ negocio: opts.negocio, hoy, manana, zona: opts.zona });
+  const system = promptDeSistema({ negocio: opts.negocio, hoy, manana, zona: opts.zona, experto: opts.experto });
   const messages: Anthropic.MessageParam[] = opts.historial.map((t) => ({ role: t.role, content: t.content }));
 
   for (let paso = 0; paso < MAX_PASOS; paso++) {

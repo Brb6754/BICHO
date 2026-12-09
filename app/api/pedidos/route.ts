@@ -56,6 +56,17 @@ export async function POST(request: Request) {
   if (!v.ok) return NextResponse.json({ error: v.error }, { status: 400 });
   const p = v.pedido;
 
+  // Agotado a mano (db/066) no se pide aunque quede stock. Sin db/066 la consulta falla y no bloquea nada.
+  const { data: agotados } = await supabase
+    .from('pedido_variantes')
+    .select('id, pedido_productos!inner(agotado)')
+    .eq('tenant_id', tenant.id)
+    .eq('pedido_productos.agotado', true)
+    .in('id', p.items.map((i) => i.variante_id));
+  if (agotados?.length) {
+    return NextResponse.json({ error: 'Algo de tu pedido se acaba de agotar. Recarga la página y vuelve a armarlo.' }, { status: 409 });
+  }
+
   const { data, error } = await supabase.rpc('crear_pedido', {
     p_tenant: tenant.id,
     p_nombre: p.nombre,

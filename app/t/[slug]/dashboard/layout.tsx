@@ -147,6 +147,8 @@ export default async function DashboardLayout({
         inventarioEnabled={inventarioEnabled}
         pedidosEnabled={pedidosEnabled}
         whatsappEnabled={whatsappEnabled}
+        // Ruleta (db/065): todos los planes; sin la columna, oculta.
+        ruletaEnabled={ajustes?.ruleta_enabled === true}
         boost={boost}
         // Lo que el plan no incluye, con candado al final del menú: la
         // MISMA cuenta que los tiles del inicio móvil.

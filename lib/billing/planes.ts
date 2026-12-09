@@ -11,13 +11,15 @@ import type { ProductosDelNegocio } from '@/lib/products';
 export type PlanId = 'esencial' | 'emprendedor' | 'negocio' | 'pro';
 export type Modulo = keyof ProductosDelNegocio;
 
-const ESENCIAL: Modulo[] = ['reservas', 'resico'];
+// Ruleta de premios (db/065): gancho, incluida desde Esencial.
+const ESENCIAL: Modulo[] = ['reservas', 'resico', 'ruleta'];
 // Emprendedor (dic 2026, $399): para quien vende productos o da citas, o
 // las dos cosas. Trae su catálogo con stock (pedidos) pero NO Inventario
 // del equipo, comisiones ni lealtad. No es un subconjunto de Negocio
 // (Negocio no tiene cotizaciones ni Copiloto): ver planBase.
-const EMPRENDEDOR: Modulo[] = [...ESENCIAL, 'pedidos', 'caja', 'cotizaciones', 'copiloto'];
-const NEGOCIO: Modulo[] = [...ESENCIAL, 'caja', 'lealtad', 'regresan', 'inventario', 'comisiones', 'pedidos'];
+const EMPRENDEDOR: Modulo[] = [...ESENCIAL, 'pedidos', 'menu', 'caja', 'cotizaciones', 'copiloto'];
+// El menú con QR (db/066) vive donde vive el catálogo: mismos planes que pedidos.
+const NEGOCIO: Modulo[] = [...ESENCIAL, 'caja', 'lealtad', 'regresan', 'inventario', 'comisiones', 'pedidos', 'menu'];
 const PRO: Modulo[] = [...NEGOCIO, 'cotizaciones', 'reuniones', 'facturacion', 'copiloto'];
 
 export const PLANES: Record<PlanId, { nombre: string; precio: number; modulos: Modulo[]; resumen: string }> = {
@@ -93,8 +95,10 @@ export const COLUMNA_MODULO: Record<Modulo, string> = {
   comisiones: 'comisiones_enabled',
   inventario: 'inventario_enabled',
   pedidos: 'pedidos_enabled',
+  menu: 'menu_enabled',
   whatsapp: 'agente_whatsapp_enabled',
   boost: 'boost_vip_enabled',
+  ruleta: 'ruleta_enabled',
 };
 
 export function planDe(raw: unknown): PlanId | null {
@@ -159,7 +163,8 @@ export function congelaFundador(
 // Incluidos pero que el cambio de plan solo prende donde son el centro del
 // plan: un salón que sube a Negocio no quiere "Pedidos" en su menú. Ahí se
 // prenden desde el panel interno (ProductToggles); fuera del plan, se apagan.
-const PRENDE_SOLO_EN: Partial<Record<Modulo, PlanId[]>> = { pedidos: ['emprendedor'] };
+// El menú no se prende solo en ningún plan: publicar la carta lo decide el dueño en /dashboard/menu.
+const PRENDE_SOLO_EN: Partial<Record<Modulo, PlanId[]>> = { pedidos: ['emprendedor'], menu: [] };
 
 /** Banderas a escribir al cambiar de plan: lo incluido prendido, lo demás apagado. */
 export function banderasDelPlan(plan: PlanId): Record<string, boolean> {

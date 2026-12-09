@@ -253,6 +253,7 @@ export function PedidosBoard({
                             .join(' · ')}
                         </p>
                       </div>
+                      {p.agotado && <Chip tono="muted">Agotado</Chip>}
                       {!p.visible && <Chip tono="muted">Oculto</Chip>}
                       <Pencil className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
                     </button>
@@ -267,7 +268,14 @@ export function PedidosBoard({
       {vista === 'ajustes' && <FormAjustes slug={slug} ajustes={ajustes} esDueno={esDueno} />}
 
       {pedido && <DetallePedido slug={slug} hoy={hoy} p={pedido} onClose={() => setAbierto(null)} />}
-      {editando && <FormProducto slug={slug} producto={editando === 'nuevo' ? null : editando} onClose={() => setEditando(null)} />}
+      {editando && (
+        <FormProducto
+          slug={slug}
+          producto={editando === 'nuevo' ? null : editando}
+          categorias={[...new Set(productos.map((p) => p.categoria).filter(Boolean))]}
+          onClose={() => setEditando(null)}
+        />
+      )}
     </div>
   );
 }
@@ -425,11 +433,13 @@ function DetallePedido({ slug, hoy, p, onClose }: { slug: string; hoy: string; p
 
 type FilaVariante = { key: number; id?: string; nombre: string; precio: string; stock: string; stockOriginal: number | null };
 
-function FormProducto({ slug, producto, onClose }: { slug: string; producto: ProductoPanel | null; onClose: () => void }) {
+function FormProducto({ slug, producto, categorias, onClose }: { slug: string; producto: ProductoPanel | null; categorias: string[]; onClose: () => void }) {
   const { guardando, error, correr } = useCorrer(onClose);
   const [nombre, setNombre] = useState(producto?.nombre ?? '');
   const [descripcion, setDescripcion] = useState(producto?.descripcion ?? '');
   const [visible, setVisible] = useState(producto?.visible ?? true);
+  const [categoria, setCategoria] = useState(producto?.categoria ?? '');
+  const [agotado, setAgotado] = useState(producto?.agotado ?? false);
   const [foto, setFoto] = useState<File | null>(null);
   const [quitarFoto, setQuitarFoto] = useState(false);
   const [confirmarBorrar, setConfirmarBorrar] = useState(false);
@@ -456,6 +466,8 @@ function FormProducto({ slug, producto, onClose }: { slug: string; producto: Pro
     fd.set('nombre', nombre);
     fd.set('descripcion', descripcion);
     if (visible) fd.set('visible', 'on');
+    fd.set('categoria', categoria);
+    if (agotado) fd.set('agotado', 'on');
     if (foto) fd.set('foto', foto);
     if (quitarFoto) fd.set('quitarFoto', '1');
     fd.set('variantes', JSON.stringify(filas.map(({ id, nombre, precio, stock, stockOriginal }) => ({ id, nombre, precio, stock, stockOriginal }))));
@@ -480,6 +492,15 @@ function FormProducto({ slug, producto, onClose }: { slug: string; producto: Pro
             className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-[15px] text-ink placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           />
         </FormField>
+
+        <FormField label="Sección" optional hint="Para agrupar tu menú: Desayunos, Bebidas, Postres.">
+          <Input value={categoria} onChange={(e) => setCategoria(e.target.value)} maxLength={40} list="secciones-producto" placeholder="Ej. Bebidas" className="w-full" />
+        </FormField>
+        <datalist id="secciones-producto">
+          {categorias.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
 
         <div className="flex items-center gap-4">
           {foto ? (
@@ -562,6 +583,13 @@ function FormProducto({ slug, producto, onClose }: { slug: string; producto: Pro
         <label className="flex items-center gap-3 text-[15px] text-ink">
           <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} className="h-5 w-5 accent-current" />
           Se ve en mi página de pedidos
+        </label>
+        <label className="flex items-start gap-3 text-[15px] text-ink">
+          <input type="checkbox" checked={agotado} onChange={(e) => setAgotado(e.target.checked)} className="mt-0.5 h-5 w-5 accent-current" />
+          <span>
+            Agotado por hoy
+            <span className="block text-sm text-muted">Sigue en tu menú marcado como agotado, pero ya no se puede pedir.</span>
+          </span>
         </label>
 
         <AvisoError error={error} />

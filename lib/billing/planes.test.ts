@@ -122,3 +122,26 @@ describe('topes', () => {
     expect(mensajeTope(100, 100, 'timbres')).toMatch(/100 facturas/);
   });
 });
+
+describe('Ruleta de premios (db/065)', () => {
+  it('viene en todos los planes desde Esencial y el cambio de plan la deja prendida', () => {
+    for (const p of ['esencial', 'emprendedor', 'negocio', 'pro'] as const) {
+      expect(moduloIncluido(p, 'ruleta')).toBe(true);
+      expect(banderasDelPlan(p).ruleta_enabled).toBe(true);
+    }
+    expect(planMinimoPara('ruleta')).toBe('esencial');
+  });
+});
+
+describe('Menú con QR (db/066)', () => {
+  it('mismos planes que pedidos: Emprendedor, Negocio y Pro; Esencial no', () => {
+    for (const p of ['emprendedor', 'negocio', 'pro'] as const) expect(moduloIncluido(p, 'menu')).toBe(true);
+    expect(moduloIncluido('esencial', 'menu')).toBe(false);
+    expect(planMinimoPara('menu')).toBe('emprendedor');
+  });
+
+  it('el cambio de plan nunca lo prende solo; bajar a Esencial lo apaga', () => {
+    for (const p of ['emprendedor', 'negocio', 'pro'] as const) expect('menu_enabled' in banderasDelPlan(p)).toBe(false);
+    expect(banderasDelPlan('esencial').menu_enabled).toBe(false);
+  });
+});

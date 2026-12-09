@@ -32,10 +32,14 @@ export type ProductosDelNegocio = {
   inventario: boolean;
   /** Modo pedidos (db/064): catálogo, carrito público en /pedir y estados. */
   pedidos: boolean;
+  /** Menú digital con QR (db/066): /menu, sale del catálogo de pedidos. */
+  menu: boolean;
   /** /dashboard/whatsapp visible: plan Pro (para poder prenderlo) o algo ya prendido. */
   whatsapp: boolean;
   /** /dashboard/boost visible: plan Negocio o Pro (donde se prende), o ya prendido. */
   boost: boolean;
+  /** Ruleta de premios con QR (db/065): en todos los planes. */
+  ruleta: boolean;
 };
 
 export async function productosDe(slug: string): Promise<ProductosDelNegocio> {
@@ -79,10 +83,15 @@ export function productosDeFila(data: Record<string, unknown> | null | undefined
     inventario: data?.inventario_enabled === true,
     // Pedidos (db/064): mismo criterio, apagado hasta que se prende.
     pedidos: data?.pedidos_enabled === true,
+    // Menú con QR (db/066): mismo criterio, apagado hasta que se prende.
+    menu: data?.menu_enabled === true,
     // WhatsApp (db/056, db/057): no es un switch único; ver whatsappVisible.
     whatsapp: whatsappVisible(data),
     // Boost de clientes (db/058): add-on de Negocio/Pro; ver boostVisible.
     boost: boostVisible(data),
+    // Ruleta (db/065): la columna nace en true (todos los planes); sin la
+    // migración, apagada para no enseñar una pantalla que no puede cargar.
+    ruleta: data?.ruleta_enabled === true,
   };
 }
 

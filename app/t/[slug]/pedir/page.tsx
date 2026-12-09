@@ -2,7 +2,8 @@ import { tenantShareUrl } from '@/lib/urls';
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { cargarCatalogo } from '@/lib/menu/datos';
+import { agruparPorCategoria } from '@/lib/menu/logica';
 import { productosDe } from '@/lib/products';
 import { dayKey } from '@/lib/dates/tenantTime';
 import { PublicShell } from '@/components/tenant-public/PublicShell';
@@ -89,33 +90,9 @@ export default async function PedirPage({ params }: { params: Promise<{ slug: st
     supabase.from('tenants').select('pedidos_domicilio').eq('slug', slug).maybeSingle(),
   ]);
 
-  // El catálogo se lee en el servidor con service_role y columnas
-  // explícitas: las tablas no tienen lectura pública (db/064).
-  const db = createAdminClient();
-  const [{ data: prodRows }, { data: varRows }] = await Promise.all([
-    db
-      .from('pedido_productos')
-      .select('id, nombre, descripcion, foto_url')
-      .eq('tenant_id', tenant.id)
-      .eq('visible', true)
-      .order('nombre'),
-    db
-      .from('pedido_variantes')
-      .select('id, producto_id, nombre, precio_cents, stock, orden')
-      .eq('tenant_id', tenant.id)
-      .order('orden'),
-  ]);
-  const catalogo: ProductoPublico[] = (prodRows ?? [])
-    .map((p) => ({
-      id: p.id as string,
-      nombre: p.nombre as string,
-      descripcion: (p.descripcion as string) ?? '',
-      fotoUrl: (p.foto_url as string | null) ?? null,
-      variantes: (varRows ?? [])
-        .filter((v) => v.producto_id === p.id)
-        .map((v) => ({ id: v.id as string, nombre: v.nombre as string, precioCents: v.precio_cents as number, stock: v.stock as number | null })),
-    }))
-    .filter((p) => p.variantes.length > 0);
+  // Mismo catálogo que /menu (lib/menu/datos.ts). Lo agotado (db/066) no
+  // se ofrece; con secciones, los productos salen agrupados por sección.
+  const catalogo: ProductoPublico[] = agruparPorCategoria((await cargarCatalogo(tenant.id)).filter((p) => !p.agotado)).flatMap((s) => s.productos);
 
   const isDark = mode?.theme_mode === 'dark';
   const primaryColor = branding_raw?.primary_color ?? PLATFORM_PRIMARY;

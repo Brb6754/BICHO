@@ -9,6 +9,7 @@ import { METODOS, type Metodo } from '@/lib/caja/resumen';
 import { formatFolio } from '@/lib/quotes/totals';
 import { LOGO_EXT, logoFileError, sniffImageType } from '@/lib/branding/logoUpload';
 import { sendPedidoWhatsApp } from '@/lib/whatsapp/send';
+import { normalizarCategoria } from '@/lib/menu/logica';
 import { ESTADOS, mensajePedido, validarVariantes, type EstadoPedido, type VarianteInput } from '@/lib/pedidos/logica';
 
 // Escritura de Pedidos (db/064). Mismo patrón que inventario/actions.ts:
@@ -118,6 +119,8 @@ export async function guardarProductoPedido(slug: string, form: FormData): Promi
 
     const db = createAdminClient();
     const fila: Record<string, unknown> = { nombre, descripcion, visible, updated_at: new Date().toISOString() };
+    // Sección y agotado (db/066) aparte: sin la migración se reintenta sin ellas (42703).
+    const menu = { categoria: normalizarCategoria(form.get('categoria')), agotado: form.get('agotado') === 'on' };
 
     const foto = form.get('foto');
     if (foto instanceof File && foto.size > 0) {
@@ -141,11 +144,15 @@ export async function guardarProductoPedido(slug: string, form: FormData): Promi
 
     let productoId = id;
     if (id) {
-      const { data, error } = await db.from('pedido_productos').update(fila).eq('id', id).eq('tenant_id', tenantId).select('id');
+      const actualizar = (f: Record<string, unknown>) => db.from('pedido_productos').update(f).eq('id', id).eq('tenant_id', tenantId).select('id');
+      let { data, error } = await actualizar({ ...fila, ...menu });
+      if (error?.code === '42703') ({ data, error } = await actualizar(fila));
       if (error) throw new Error('No se pudo guardar el producto.');
       if (!data?.length) return { ok: false, error: 'Ese producto ya no existe.' };
     } else {
-      const { data, error } = await db.from('pedido_productos').insert({ ...fila, tenant_id: tenantId }).select('id').single();
+      const crear = (f: Record<string, unknown>) => db.from('pedido_productos').insert({ ...f, tenant_id: tenantId }).select('id').single();
+      let { data, error } = await crear({ ...fila, ...menu });
+      if (error?.code === '42703') ({ data, error } = await crear(fila));
       if (error || !data) throw new Error('No se pudo guardar el producto.');
       productoId = data.id as string;
     }
@@ -184,6 +191,7 @@ export async function guardarProductoPedido(slug: string, form: FormData): Promi
     }
 
     revalidatePath(`/t/${slug}/pedir`);
+    revalidatePath(`/t/${slug}/menu`);
     return listo(slug);
   } catch (e) {
     return fallo(e);
@@ -197,6 +205,7 @@ export async function borrarProductoPedido(slug: string, productoId: string): Pr
     const { error } = await createAdminClient().from('pedido_productos').delete().eq('id', productoId).eq('tenant_id', tenantId);
     if (error) throw new Error('No se pudo borrar el producto.');
     revalidatePath(`/t/${slug}/pedir`);
+    revalidatePath(`/t/${slug}/menu`);
     return listo(slug);
   } catch (e) {
     return fallo(e);

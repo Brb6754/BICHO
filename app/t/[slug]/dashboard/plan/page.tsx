@@ -21,6 +21,7 @@ export const dynamic = 'force-dynamic';
 const QUE_ES: Partial<Record<Modulo, string>> = {
   reservas: 'Página de reservas, agenda, clientes y servicios',
   resico: 'Calculadora de impuestos (RESICO)',
+  ruleta: 'Ruleta de premios con QR para tu mostrador',
   caja: 'Caja: cuánto vendiste y cuánto te quedó',
   lealtad: 'Tarjeta de sellos y promociones',
   regresan: 'Clientes que regresan y recordatorio de cita',
@@ -31,6 +32,7 @@ const QUE_ES: Partial<Record<Modulo, string>> = {
   facturacion: 'Facturas del SAT (100 al mes)',
   copiloto: 'Copiloto: pregúntale a tu negocio',
   pedidos: 'Página de pedidos con catálogo, variantes y stock',
+  menu: 'Menú digital con QR para tus mesas',
 };
 // La recepcionista no vive en PLANES (se prende aparte), pero solo existe en Pro (planPermiteAgente).
 const EXTRA_DE_PLAN: Partial<Record<PlanId, string>> = { pro: 'Recepcionista de WhatsApp (la conectamos nosotros)' };

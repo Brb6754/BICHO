@@ -18,6 +18,7 @@ import { ApartadosPorCobrar } from '@/components/tenant-dash/resumen/ApartadosPo
 const PRODUCTOS_DEMO = {
   reservas: true,
   pedidos: false,
+  menu: false,
   regresan: true,
   caja: true,
   lealtad: true,
@@ -33,6 +34,8 @@ const PRODUCTOS_DEMO = {
   whatsapp: true,
   // Boost de clientes con lista VIP y resultados de ejemplo (panel/boost).
   boost: true,
+  // La ruleta (db/065) no tiene pantalla de demo.
+  ruleta: false,
 };
 
 export const metadata: Metadata = {

@@ -24,7 +24,17 @@ export type PedidoPanel = {
 };
 
 export type VariantePanel = { id: string; nombre: string; precioCents: number; stock: number | null };
-export type ProductoPanel = { id: string; nombre: string; descripcion: string; fotoUrl: string | null; visible: boolean; variantes: VariantePanel[] };
+export type ProductoPanel = {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  fotoUrl: string | null;
+  visible: boolean;
+  /** Sección del menú y agotado (db/066); '' y false sin la migración. */
+  categoria: string;
+  agotado: boolean;
+  variantes: VariantePanel[];
+};
 export type AjustesPedidos = { cupo: number | null; domicilio: boolean; citas: boolean };
 
 export type DatosPedidos =
@@ -41,7 +51,8 @@ export async function cargarPedidos(tenantId: string, timezone: string | null, n
       .order('created_at', { ascending: false })
       // shortcut: los 300 más recientes; con más volumen, paginar por fecha.
       .limit(300),
-    db.from('pedido_productos').select('id, nombre, descripcion, foto_url, visible').eq('tenant_id', tenantId).order('nombre'),
+    // `*`: trae categoria/agotado (db/066) si ya existen, sin tronar si no.
+    db.from('pedido_productos').select('*').eq('tenant_id', tenantId).order('nombre'),
     db.from('pedido_variantes').select('id, producto_id, nombre, precio_cents, stock, orden').eq('tenant_id', tenantId).order('orden'),
     db.from('tenants').select('*').eq('id', tenantId).maybeSingle(),
   ]);
@@ -76,6 +87,8 @@ export async function cargarPedidos(tenantId: string, timezone: string | null, n
       descripcion: p.descripcion ?? '',
       fotoUrl: p.foto_url,
       visible: p.visible,
+      categoria: typeof p.categoria === 'string' ? p.categoria : '',
+      agotado: p.agotado === true,
       variantes: (varRes.data ?? [])
         .filter((v) => v.producto_id === p.id)
         .map((v) => ({ id: v.id, nombre: v.nombre, precioCents: v.precio_cents, stock: v.stock })),

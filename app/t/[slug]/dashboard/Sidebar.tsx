@@ -31,6 +31,8 @@ import {
   MessageCircle,
   Zap,
   ShoppingBag,
+  UtensilsCrossed,
+  FerrisWheel,
   Lock,
   Settings2,
   ChevronRight,
@@ -100,6 +102,8 @@ const NAV_ITEMS: {
   requiresWhatsapp?: boolean;
   /** Llena tus huecos (Boost de clientes): add-on de Negocio/Pro (con candado en Esencial). */
   requiresBoost?: boolean;
+  /** Ruleta de premios (db/065): todos los planes; oculta sin la migración. */
+  requiresRuleta?: boolean;
   /** Citas O reuniones: las dos agendan sobre las mismas personas y el mismo horario. */
   requiresAgenda?: boolean;
   /** Solo el dueño de un negocio real (los demos con navBase no tienen esta página). */
@@ -113,6 +117,8 @@ const NAV_ITEMS: {
   { href: '/dashboard/copiloto', label: 'Copiloto', icon: Sparkles, requiresCopiloto: true },
   // Pedidos: lo de todos los días para quien vende productos (db/064).
   { href: '/dashboard/pedidos', label: 'Pedidos', icon: ShoppingBag, requiresPedidos: true },
+  // Menú con QR (db/066): sale del catálogo de Pedidos, así que va donde va Pedidos.
+  { href: '/dashboard/menu', label: 'Menú con QR', icon: UtensilsCrossed, requiresPedidos: true },
 
   // AGENDA — las citas y lo que las hace posibles. Servicios, quién
   // atiende y horario se configuran pocas veces, pero son de la agenda:
@@ -147,6 +153,7 @@ const NAV_ITEMS: {
   // CRECER — traer clientas nuevas y llenar huecos.
   { href: '/dashboard/boost', label: 'Llena tus huecos', icon: Zap, requiresBoost: true, group: 'crecer' },
   { href: '/dashboard/posts', label: 'Posts con IA', icon: Megaphone, requiresPosts: true, group: 'crecer' },
+  { href: '/dashboard/ruleta', label: 'Ruleta de premios', icon: FerrisWheel, requiresRuleta: true, group: 'crecer' },
 
   // AJUSTES — lo que se toca una vez. Solo el dueño de un negocio real.
   { href: '/dashboard/marca', label: 'Mi marca', icon: Palette, ownerOnly: true, group: 'ajustes' },
@@ -191,6 +198,7 @@ export function Sidebar({
   inventarioEnabled = false,
   pedidosEnabled = false,
   whatsappEnabled = false,
+  ruletaEnabled = false,
   boost,
   bloqueados = [],
   bookingHref,
@@ -236,6 +244,8 @@ export function Sidebar({
   pedidosEnabled?: boolean;
   /** WhatsApp: plan Pro o recepcionista/Cotiza prendidos (lib/products whatsappVisible). */
   whatsappEnabled?: boolean;
+  /** Ruleta de premios (db/065). */
+  ruletaEnabled?: boolean;
   /** Boost: 'on' = abre su página; 'locked' = el plan no lo incluye, candado a /dashboard/plan; sin valor = oculto. */
   boost?: 'on' | 'locked';
   /** Módulos que el plan no incluye (tilesDe con `bloqueado`): al final del menú, con candado. */
@@ -282,6 +292,7 @@ export function Sidebar({
       (!item.requiresPedidos || pedidosEnabled) &&
       (!item.requiresWhatsapp || whatsappEnabled) &&
       (!item.requiresBoost || boost === 'on') &&
+      (!item.requiresRuleta || ruletaEnabled) &&
       (!item.requiresAgenda || reservasEnabled || reunionesEnabled) &&
       (!item.requiresFacturacion || facturacionEnabled) &&
       (!item.ownerOnly || (role === 'owner' && !navBase))

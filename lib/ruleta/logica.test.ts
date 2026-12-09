@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { elegirPremio, giroHacia, limpiarPremios, rebanadaEn, normalizarCodigo, nuevoCodigo, pesoTotal, proximoGiro, validarConfig, validarGiro, type Premio } from './logica';
+import { elegirPremio, erroresGiro, etiquetaRebanada, giroHacia, limpiarPremios, rebanadaEn, normalizarCodigo, nuevoCodigo, pesoTotal, proximoGiro, validarConfig, validarGiro, type Premio } from './logica';
 
 const P: Premio[] = [
   { id: 'a', texto: 'Café gratis', peso: 10, sinPremio: false },
@@ -113,5 +113,39 @@ describe('giroHacia (la animación aterriza donde dijo el servidor)', () => {
         }
       }
     }
+  });
+});
+
+describe('erroresGiro (mensajes del formulario)', () => {
+  it('marca cada campo que falta y nada si está completo', () => {
+    expect(erroresGiro({ nombre: ' ', telefono: '', acepto: false })).toEqual({
+      nombre: 'Falta tu nombre.',
+      telefono: 'Falta tu WhatsApp.',
+      acepto: 'Acepta el aviso para participar.',
+    });
+    expect(erroresGiro({ nombre: 'A', telefono: '618 123', acepto: true })).toEqual({
+      nombre: 'Tu nombre es muy corto.',
+      telefono: 'Tu WhatsApp debe tener 10 dígitos.',
+    });
+    expect(erroresGiro({ nombre: 'Ana', telefono: '+52 1 618 123 4567', acepto: true })).toEqual({});
+  });
+});
+
+describe('etiquetaRebanada (el texto cabe en la rebanada)', () => {
+  it('corto: una línea a tamaño completo', () => {
+    expect(etiquetaRebanada('Café gratis', 12)).toEqual({ lineas: ['Café gratis'], tam: 7.5 });
+  });
+  it('lo que antes se cortaba ahora cabe completo en 2 líneas', () => {
+    for (const total of [2, 6, 8, 12]) {
+      const { lineas } = etiquetaRebanada('Diseño de ceja gratis', total);
+      expect(lineas.length).toBeLessThanOrEqual(2);
+      expect(lineas.join(' ')).toBe('Diseño de ceja gratis');
+    }
+  });
+  it('solo recorta textos que de verdad no caben (60 letras en 12 rebanadas)', () => {
+    const { lineas, tam } = etiquetaRebanada('Corte de cabello y barba con tratamiento facial de regalo hoy', 12);
+    expect(lineas).toHaveLength(2);
+    expect(lineas[1].endsWith('…')).toBe(true);
+    expect(tam).toBe(6);
   });
 });

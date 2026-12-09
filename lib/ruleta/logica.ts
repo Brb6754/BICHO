@@ -57,12 +57,31 @@ export function validarConfig(raw: {
 export function validarGiro(body: Record<string, unknown>): Ok<{ nombre: string; telefono: string }> | Falla {
   const nombre = texto(body.nombre);
   if (nombre.length < 2 || nombre.length > 80) return { ok: false, error: 'Escribe tu nombre.' };
-  let tel = typeof body.telefono === 'string' ? body.telefono.replace(/\D/g, '') : '';
-  if (tel.length === 13 && tel.startsWith('521')) tel = tel.slice(3);
-  else if (tel.length === 12 && tel.startsWith('52')) tel = tel.slice(2);
-  if (!/^\d{10}$/.test(tel)) return { ok: false, error: 'Tu WhatsApp debe tener 10 dígitos.' };
+  const tel = telefono10(body.telefono);
+  if (!tel) return { ok: false, error: 'Tu WhatsApp debe tener 10 dígitos.' };
   if (body.acepto !== true) return { ok: false, error: 'Acepta el aviso de privacidad para girar.' };
   return { ok: true, nombre, telefono: tel };
+}
+
+/** El teléfono en 10 dígitos (sin +52/521 ni separadores); null si no cuadra. */
+function telefono10(v: unknown): string | null {
+  let tel = typeof v === 'string' ? v.replace(/\D/g, '') : '';
+  if (tel.length === 13 && tel.startsWith('521')) tel = tel.slice(3);
+  else if (tel.length === 12 && tel.startsWith('52')) tel = tel.slice(2);
+  return /^\d{10}$/.test(tel) ? tel : null;
+}
+
+export type ErroresGiro = Partial<Record<'nombre' | 'telefono' | 'acepto', string>>;
+
+/** Las mismas reglas que validarGiro, campo por campo, para marcar el formulario. El servidor valida igual. */
+export function erroresGiro(body: Record<string, unknown>): ErroresGiro {
+  const e: ErroresGiro = {};
+  const nombre = texto(body.nombre);
+  if (nombre.length < 2) e.nombre = nombre ? 'Tu nombre es muy corto.' : 'Falta tu nombre.';
+  if (!texto(body.telefono)) e.telefono = 'Falta tu WhatsApp.';
+  else if (!telefono10(body.telefono)) e.telefono = 'Tu WhatsApp debe tener 10 dígitos.';
+  if (body.acepto !== true) e.acepto = 'Acepta el aviso para participar.';
+  return e;
 }
 
 export const pesoTotal = (premios: Premio[]) => premios.reduce((s, p) => s + p.peso, 0);
@@ -110,3 +129,46 @@ export function giroHacia(indice: number, total: number, actual: number, jitter 
 
 /** Qué rebanada queda bajo el puntero con la rueda girada `grados`. */
 export const rebanadaEn = (grados: number, total: number) => Math.floor((((-grados % 360) + 360) % 360) / (360 / total));
+
+// Texto de cada rebanada: corre del borde hacia el centro. Medidas en
+// unidades del viewBox de la rueda (radio 96, botón central de radio 13).
+export const RADIO_TEXTO = 88;
+const RADIO_LIBRE = 17;
+const ANCHO_LETRA = 0.58; // ancho medio de una letra, en em (sans seminegrita)
+const TAMANOS = [7.5, 7, 6.5, 6]; // 6 ≈ 9 px en un teléfono de 375 px
+
+function envolver(texto: string, max: number, n: number): string[] | null {
+  const lineas: string[] = [];
+  for (const palabra of texto.split(' ')) {
+    const junto = lineas.length ? `${lineas[lineas.length - 1]} ${palabra}` : '';
+    if (junto && junto.length <= max) lineas[lineas.length - 1] = junto;
+    else lineas.push(palabra);
+  }
+  return lineas.length <= n && lineas.every((l) => l.length <= max) ? lineas : null;
+}
+
+/**
+ * Cómo escribir `texto` en una rebanada de `total`: la letra más grande
+ * que quepa en 1 o 2 líneas. Hacia el centro la rebanada se angosta, así
+ * que dos líneas caben menos largas que una. Solo si ni así cabe, recorta.
+ */
+export function etiquetaRebanada(texto: string, total: number): { lineas: string[]; tam: number } {
+  const seno = total > 1 ? Math.sin(Math.PI / total) : 1; // media rebanada
+  const cabe = (tam: number, n: number) => {
+    const medioGrosor = tam * (n === 1 ? 0.5 : 1.05);
+    const largo = Math.min(RADIO_TEXTO - RADIO_LIBRE, RADIO_TEXTO - medioGrosor / seno);
+    return Math.floor(largo / (tam * ANCHO_LETRA));
+  };
+  for (const tam of TAMANOS) {
+    for (const n of [1, 2]) {
+      const lineas = envolver(texto, cabe(tam, n), n);
+      if (lineas) return { lineas, tam };
+    }
+  }
+  const tam = TAMANOS[TAMANOS.length - 1];
+  const max = cabe(tam, 2);
+  const espacio = texto.lastIndexOf(' ', max);
+  const corte = espacio > 0 ? espacio : max;
+  const resto = texto.slice(corte).trim();
+  return { tam, lineas: [texto.slice(0, corte), resto.length > max ? `${resto.slice(0, max - 1).trimEnd()}…` : resto] };
+}

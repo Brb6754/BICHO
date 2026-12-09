@@ -1,4 +1,8 @@
-export function FieldError({ children }: { children?: string | null }) {
+export function FieldError({ children, id }: { children?: string | null; id?: string }) {
   if (!children) return null;
-  return <p className="mt-1 text-xs text-error">{children}</p>;
+  return (
+    <p id={id} className="mt-1 text-xs text-error">
+      {children}
+    </p>
+  );
 }

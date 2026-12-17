@@ -9,7 +9,7 @@ export function GoogleWalletBoton({ href }: { href: string }) {
       className="inline-block rounded-full transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F1F1F]"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/google-wallet-es419.svg" alt="Agregar a Google Wallet" className="h-auto w-full max-w-[363px]" />
+      <img src="/google-wallet-es419.svg" alt="Agregar a la Billetera de Google" className="h-auto w-full max-w-[363px]" />
     </a>
   );
 }

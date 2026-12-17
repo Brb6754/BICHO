@@ -2,7 +2,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { estadoTarjeta, textoRegla } from '@/lib/lealtad/tarjeta';
 import { REGLA_DEFAULT } from '@/lib/lealtad/datos';
 import { tenantLoyaltyCardUrl } from '@/lib/urls';
-import { urlAbsoluta } from '@/lib/seo/sitio';
+import { SITE_URL } from '@/lib/seo/sitio';
 import { actualizarObjetoGoogle, googleWalletConfig } from './google';
 
 // El pase de wallet de una tarjeta de lealtad (db/047), sin proveedor:
@@ -50,7 +50,8 @@ export async function cargarPase(tenantId: string, cardId: string): Promise<Pase
     tenantId,
     cardId,
     negocio: tenant.name,
-    logoUrl: tenant.logo_url || urlAbsoluta('/logo.png'),
+    // Los demos guardan el logo como ruta (/demo/logos/…).
+    logoUrl: new URL(tenant.logo_url || '/logo.png', SITE_URL).href,
     color: tenant.primary_color ?? '',
     nombre: (contacto?.name ?? '').split(' ')[0],
     sellos: estado.sellos,

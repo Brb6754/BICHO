@@ -1,7 +1,8 @@
 import { notFound, redirect } from 'next/navigation';
+import { after } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { tokenValido } from '@/lib/lealtad/tarjeta';
-import { cargarPase } from '@/lib/wallet/pase';
+import { actualizarPaseWallet, cargarPase } from '@/lib/wallet/pase';
 import { googleWalletConfig, saveUrl } from '@/lib/wallet/google';
 
 export const dynamic = 'force-dynamic';
@@ -29,5 +30,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
 
   const pase = await cargarPase(tenant.id, card.id);
   if (!pase) notFound();
+  // Si ya la tenía guardada, Google ignora los datos del JWT: hay que mandarle el cambio aparte.
+  after(() => actualizarPaseWallet(tenant.id, card.id));
   redirect(saveUrl(cfg, pase));
 }

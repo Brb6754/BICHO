@@ -6,6 +6,8 @@ import { PREFIXED_SUBDOMAINS, ROOT_ALIAS_SUBDOMAINS } from '@/lib/domains';
 // app/robots.ts, y cada tipo de host necesita reglas distintas.
 
 const PRIVADO_NEGOCIO = ['/dashboard', '/panel', '/login', '/reset-password', '/auth', '/cotizacion', '/tarjeta', '/reservar/cita'];
+// Las imágenes del pase de Google Wallet: las descarga Google.
+const PUBLICO_RAIZ = ['/', '/api/wallet/'];
 const PRIVADO_RAIZ = ['/admin', '/vendedor', '/t/', '/plataforma/', '/api/', '/dashboard', '/panel'];
 
 export function reglasRobots(host: string, rootDomain: string, sitemapUrl: string): MetadataRoute.Robots {
@@ -14,7 +16,7 @@ export function reglasRobots(host: string, rootDomain: string, sitemapUrl: strin
   const nada: MetadataRoute.Robots = { rules: { userAgent: '*', disallow: '/' } };
 
   if (hostname === root || hostname === `www.${root}`) {
-    return { rules: { userAgent: '*', allow: '/', disallow: PRIVADO_RAIZ }, sitemap: sitemapUrl };
+    return { rules: { userAgent: '*', allow: PUBLICO_RAIZ, disallow: PRIVADO_RAIZ }, sitemap: sitemapUrl };
   }
   // Previews de Vercel u otro host ajeno: que no compitan con producción.
   if (!hostname.endsWith(`.${root}`)) return nada;

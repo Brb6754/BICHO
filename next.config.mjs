@@ -19,6 +19,12 @@ const nextConfig = {
   // completo trae los de todas las plataformas (288 MB) y rebasaría el
   // límite de 250 MB por función.
   outputFileTracingIncludes: {
+    // sharp (logo del pase de Google Wallet): mismo caso, binario nativo.
+    "/api/wallet/logo": [
+      "./node_modules/sharp/**",
+      "./node_modules/@img/sharp-linux-x64/**",
+      "./node_modules/@img/sharp-libvips-linux-x64/**",
+    ],
     "/t/[slug]/dashboard/copiloto/api": [
       "./node_modules/onnxruntime-node/dist/**",
       "./node_modules/onnxruntime-node/package.json",

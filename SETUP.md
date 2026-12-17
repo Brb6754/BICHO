@@ -40,8 +40,10 @@ Notas:
 - El pase se actualiza solo (PATCH) cuando se pone o quita un sello o
   se canjea un premio. Si el negocio cambia la regla (sellos/premio),
   los pases ya guardados se ponen al día con el siguiente sello de cada
-  clienta. El nombre, logo y color del negocio (la LoyaltyClass) se fijan
-  la primera vez que alguien guarda un pase de ese negocio; hoy no se
-  actualizan solos.
-- Los logos tienen que ser URLs https públicas: en `localhost` Google
-  no puede descargar el logo de respaldo.
+  clienta. Lo mismo el nombre, logo y color del negocio (la LoyaltyClass):
+  se mandan junto con cada cambio de sellos.
+- Imágenes del pase (públicas, Google las descarga): `/api/wallet/sellos`
+  dibuja los sellos con lo que dice la URL y `/api/wallet/logo?n=<slug>`
+  da el logo en cuadrado, sin transparencia y con margen para el recorte
+  circular (usa sharp, que llega con next; si no carga, redirige al logo
+  original). En `localhost` Google no puede descargarlas.

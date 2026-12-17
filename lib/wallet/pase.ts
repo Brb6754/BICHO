@@ -1,9 +1,11 @@
+import { createHash } from 'node:crypto';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { estadoTarjeta, textoRegla } from '@/lib/lealtad/tarjeta';
 import { REGLA_DEFAULT } from '@/lib/lealtad/datos';
 import { tenantLoyaltyCardUrl } from '@/lib/urls';
-import { SITE_URL } from '@/lib/seo/sitio';
-import { actualizarObjetoGoogle, googleWalletConfig } from './google';
+import { PLATFORM_ACCENT } from '@/lib/branding/colors';
+import { actualizarClaseGoogle, actualizarObjetoGoogle, googleWalletConfig } from './google';
+import { urlLogo } from './imagenes';
 
 // El pase de wallet de una tarjeta de lealtad (db/047), sin proveedor:
 // lo que Google Wallet (google.ts) —y luego Apple Wallet— pintan.
@@ -13,9 +15,11 @@ export type Pase = {
   tenantId: string;
   cardId: string;
   negocio: string;
-  /** https absoluta: Google la descarga. Sin logo del negocio, el de bicho. */
+  /** https absoluta al logo ya preparado (app/api/wallet/logo): Google la descarga. */
   logoUrl: string;
   color: string;
+  /** Color de los sellos. */
+  acento: string;
   /** Solo el nombre de pila, como la página pública. */
   nombre: string;
   sellos: number;
@@ -34,7 +38,7 @@ export type Pase = {
 export async function cargarPase(tenantId: string, cardId: string): Promise<Pase | null> {
   const db = createAdminClient();
   const [{ data: tenant }, { data: card }, { data: programa }, { count: sellos }, { data: canjes }] = await Promise.all([
-    db.from('tenants').select('slug, name, logo_url, primary_color, lealtad_enabled').eq('id', tenantId).maybeSingle(),
+    db.from('tenants').select('slug, name, logo_url, primary_color, accent_color, lealtad_enabled').eq('id', tenantId).maybeSingle(),
     db.from('loyalty_cards').select('id, token, contacts(name)').eq('id', cardId).eq('tenant_id', tenantId).maybeSingle(),
     db.from('loyalty_programs').select('stamps_required, reward').eq('tenant_id', tenantId).maybeSingle(),
     db.from('loyalty_stamps').select('id', { count: 'exact', head: true }).eq('card_id', cardId).eq('tenant_id', tenantId),
@@ -50,9 +54,10 @@ export async function cargarPase(tenantId: string, cardId: string): Promise<Pase
     tenantId,
     cardId,
     negocio: tenant.name,
-    // Los demos guardan el logo como ruta (/demo/logos/…).
-    logoUrl: new URL(tenant.logo_url || '/logo.png', SITE_URL).href,
+    // La versión sale del logo guardado: logo nuevo, URL nueva, y Google lo vuelve a bajar.
+    logoUrl: urlLogo(tenant.slug, createHash('sha256').update(tenant.logo_url ?? '').digest('hex').slice(0, 10)),
     color: tenant.primary_color ?? '',
+    acento: tenant.accent_color ?? PLATFORM_ACCENT,
     nombre: (contacto?.name ?? '').split(' ')[0],
     sellos: estado.sellos,
     requeridos: estado.requeridos,
@@ -73,12 +78,16 @@ export async function actualizarPaseWallet(tenantId: string, cardId: string): Pr
   if (!google) return;
   try {
     const pase = await cargarPase(tenantId, cardId);
-    // shortcut: un PATCH por cambio aunque la clienta nunca guardó el pase
-    // (Google contesta 404 y se ignora). Guardar "guardado" en la base si
-    // el volumen de llamadas llega a importar.
-    if (pase) await actualizarObjetoGoogle(google, pase);
+    if (!pase) return;
+    // shortcut: dos PATCH por cambio (sellos y marca) aunque la clienta nunca
+    // guardó el pase (Google contesta 404 y se ignora) o la marca siga igual.
+    // Guardar "guardado" en la base si el volumen de llamadas llega a importar.
+    // Cada uno con su catch: si la clase falla, los sellos igual se actualizan.
+    for (const actualizar of [actualizarObjetoGoogle, actualizarClaseGoogle]) {
+      await actualizar(google, pase).catch((e) => console.error('wallet: no se pudo actualizar el pase', cardId, e));
+    }
   } catch (e) {
-    console.error('wallet: no se pudo actualizar el pase', cardId, e);
+    console.error('wallet: no se pudo leer el pase', cardId, e);
   }
 }
 

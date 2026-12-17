@@ -1,4 +1,5 @@
 import { createSign } from 'node:crypto';
+import { fondoPase, urlSellos } from './imagenes';
 import type { Pase } from './pase';
 
 // Google Wallet (Loyalty API). Sin SDK: el JWT es RS256 firmado con la
@@ -30,18 +31,18 @@ export function googleWalletConfig(): GoogleWalletConfig | null {
 export const claseId = (issuerId: string, tenantId: string) => `${issuerId}.bicho-negocio-${tenantId}`;
 export const objetoId = (issuerId: string, cardId: string) => `${issuerId}.bicho-tarjeta-${cardId}`;
 
-const HEX = /^#[0-9a-fA-F]{6}$/;
+const imagen = (uri: string, descripcion: string) => ({
+  sourceUri: { uri },
+  contentDescription: { defaultValue: { language: 'es-419', value: descripcion } },
+});
 
 export function loyaltyClass(cfg: GoogleWalletConfig, pase: Pase) {
   return {
     id: claseId(cfg.issuerId, pase.tenantId),
     issuerName: pase.negocio,
     programName: 'Tarjeta de lealtad',
-    programLogo: {
-      sourceUri: { uri: pase.logoUrl },
-      contentDescription: { defaultValue: { language: 'es-419', value: pase.negocio } },
-    },
-    hexBackgroundColor: HEX.test(pase.color) ? pase.color : '#1A1A1A',
+    programLogo: imagen(pase.logoUrl, pase.negocio),
+    hexBackgroundColor: fondoPase(pase.color),
     reviewStatus: 'UNDER_REVIEW',
   };
 }
@@ -49,6 +50,7 @@ export function loyaltyClass(cfg: GoogleWalletConfig, pase: Pase) {
 // Solo lo que cambia con cada sello: es también el cuerpo del PATCH.
 export function camposVariables(pase: Pase) {
   return {
+    heroImage: imagen(urlSellos(pase), `${pase.sellos} de ${pase.requeridos} sellos`),
     loyaltyPoints: { label: 'Sellos', balance: { string: `${pase.sellos} de ${pase.requeridos}` } },
     textModulesData: [
       pase.completa
@@ -118,17 +120,21 @@ async function accessToken(cfg: GoogleWalletConfig): Promise<string> {
   return json.access_token;
 }
 
-/**
- * Pone los sellos al día en el pase guardado. 404 = la clienta nunca lo
- * guardó (Google crea el objeto al guardar): no es error.
- */
-export async function actualizarObjetoGoogle(cfg: GoogleWalletConfig, pase: Pase): Promise<void> {
-  const id = encodeURIComponent(objetoId(cfg.issuerId, pase.cardId));
-  const res = await fetch(`https://walletobjects.googleapis.com/walletobjects/v1/loyaltyObject/${id}`, {
+async function patch(cfg: GoogleWalletConfig, recurso: 'loyaltyClass' | 'loyaltyObject', id: string, cuerpo: object): Promise<void> {
+  const res = await fetch(`https://walletobjects.googleapis.com/walletobjects/v1/${recurso}/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     headers: { Authorization: `Bearer ${await accessToken(cfg)}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(camposVariables(pase)),
+    body: JSON.stringify(cuerpo),
   });
+  // Google crea la clase y el objeto al guardar: 404 = nadie ha guardado el pase.
   if (res.status === 404) return;
-  if (!res.ok) throw new Error(`PATCH loyaltyObject ${res.status}: ${await res.text()}`);
+  if (!res.ok) throw new Error(`PATCH ${recurso} ${res.status}: ${await res.text()}`);
 }
+
+/** Pone los sellos al día en el pase guardado. */
+export const actualizarObjetoGoogle = (cfg: GoogleWalletConfig, pase: Pase) =>
+  patch(cfg, 'loyaltyObject', objetoId(cfg.issuerId, pase.cardId), camposVariables(pase));
+
+/** Pone al día la marca del negocio (nombre, logo, color) en todos sus pases guardados. */
+export const actualizarClaseGoogle = (cfg: GoogleWalletConfig, pase: Pase) =>
+  patch(cfg, 'loyaltyClass', claseId(cfg.issuerId, pase.tenantId), loyaltyClass(cfg, pase));

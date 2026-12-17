@@ -32,9 +32,9 @@ botón no aparece y nada llama a Google.
    (`/t/<slug>/tarjeta/<token>`) en Android y toca "Agregar a Google
    Wallet". Mientras el issuer esté en modo demo, solo las cuentas que
    agregues como testers en la consola pueden guardar el pase.
-7. **Publicar.** Antes de pedir acceso de publicación en la consola,
-   cambia el logo dibujado de `components/tenant-public/GoogleWalletBoton.tsx`
-   por el SVG oficial de la guía de marca de Google Wallet.
+7. **Publicar.** Hecho: acceso de publicación concedido (dic 2026), así que
+   cualquier cuenta de Google puede guardar el pase. El botón ya es el SVG
+   oficial (`public/google-wallet-es419.svg`).
 
 Notas:
 - El pase se actualiza solo (PATCH) cuando se pone o quita un sello o

@@ -1,4 +1,22 @@
-# Estado de bicho — nota de traspaso (14 nov 2026)
+# Estado de bicho — nota de traspaso (16 dic 2026)
+
+## Lo último (16 dic 2026) — empezar aquí
+- **Google Wallet funcionando en producción** (b1810ce): acceso de publicación aprobado, 3 variables en Vercel, botón oficial es-419, banner con los sellos dibujados (`/api/wallet/sellos`) y logo preparado (`/api/wallet/logo`). Probado en un Android: guardar, y actualizarse a 5 de 6.
+  - Un sello puesto por SQL no avisa a Google; abrir `/tarjeta/<token>/google-wallet` sí pone al día el pase.
+  - Sin probar: poner el sello desde `/dashboard/lealtad`. A `casa-luma` se le prendió lealtad, pero no tiene ningún usuario; darle acceso a Bruno espera su OK.
+  - Hay un cliente "Bruno Prueba Wallet" en `casa-luma` y en `spa` (Sarang); borrarlos cuando ya no sirvan.
+  - Logos alojados fuera de bicho o del Storage propio no se procesan: Google recibe el original (caso Sarang).
+  - Bruno descartó el degradado, el título "Club X" y las palomitas blancas.
+- **Trámites**: RFC activo en RESICO y e.firma lista. Primera declaración mensual hacia el 17 ene 2027. La actividad de publicidad no está registrada.
+- **Meta**: verificación del negocio enviada el 16 dic, en revisión (~2 días hábiles). Al aprobarse: agregar el número de la API, plantillas, System User + token, método de pago, webhook, variables `WHATSAPP_*`, publicar la app y probar cita y pedido.
+
+### Siguiente paso
+1. **Reels 17 al 23**: ponerles fecha; antes, confirmar que 14–16 se publicaron y buscar un borrador suelto del 17. Necesita la sesión de Business Suite. Falta elegir el cierre: "15 días gratis, sin tarjeta" o "Escríbenos y te dejamos tu agenda lista". Idea de reel: la tarjeta de lealtad en la Billetera con el logo del negocio.
+2. `app/api/posts/imagen`: los logos webp transparentes probablemente salen con fondo negro en producción (sin corregir).
+3. Copiloto: probar los expertos con respuestas reales; elegir las ideas tomadas de Oracle (recomendadas: botones "Ir a…", agentes de un clic y modo Auto).
+4. Sin prisa: responder como hola@ desde Gmail (SMTP de Resend), escanear los QR impresos de ruleta y menú, detalles de Felpa y su dueño.
+
+> Lo de abajo es de noviembre y principios de diciembre. Los "SIN correr" de las migraciones no se han vuelto a revisar: comprobar en Supabase antes de confiar en ellos.
 
 ## En producción (bichomx.com, master)
 - Ola 2: Inventario, Comisiones, RESICO, Referidos (2dbcd21).
@@ -47,7 +65,7 @@
 - Correr `db/055_directorio.sql`.
 - Google Business Profile y Bing Webmaster (importar desde Search Console).
 - Chip para WhatsApp → `WHATSAPP_CONTACTO` en `lib/seo/sitio.ts` + Meta según `WHATSAPP_SETUP.md`.
-- Sacar el RFC. Hacer la prueba sandbox de Mercado Pago antes del ~28 nov.
+- ~~Sacar el RFC~~ (listo). Hacer la prueba sandbox de Mercado Pago antes del ~28 nov.
 - **Decidir:**
   1. Cupo fundador: 20 para siempre vs 10 por 12 meses (la junta recomienda 10/12).
   2. Oferta única de entrada: "agenda lista hoy, 15 días gratis, $299, si no te sirvió no pagas".

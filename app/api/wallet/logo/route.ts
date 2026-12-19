@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { SITE_URL } from '@/lib/seo/sitio';
+import { descargar, esNuestro } from '@/lib/imagenes/logoPropio';
 
 // El logo del negocio listo para Google Wallet: PNG cuadrado, sin
 // transparencia (Google la pinta de negro) y con aire para su recorte
@@ -11,29 +12,6 @@ export const dynamic = 'force-dynamic';
 
 const LADO = 660; // mínimo que pide Google
 const CAJA = Math.round(LADO * 0.7); // 15% de margen por lado: cabe completo en el círculo
-const MAX_BYTES = 5 * 1024 * 1024;
-
-/** Solo archivos de nuestro sitio o del Storage público propio. */
-function esNuestro(url: URL): boolean {
-  if (url.origin === SITE_URL) return true;
-  const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  return !!supabase && url.protocol === 'https:' && url.origin === new URL(supabase).origin && url.pathname.startsWith('/storage/v1/object/public/');
-}
-
-async function descargar(url: URL): Promise<Buffer> {
-  // redirect: 'error' para que nadie salte a otro host después del filtro.
-  const r = await fetch(url, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000) });
-  if (!r.ok || !r.body) throw new Error(`logo ${r.status}`);
-  const partes: Uint8Array[] = [];
-  let total = 0;
-  for await (const parte of r.body as unknown as AsyncIterable<Uint8Array>) {
-    total += parte.length;
-    if (total > MAX_BYTES) throw new Error('logo demasiado grande');
-    partes.push(parte);
-  }
-  return Buffer.concat(partes);
-}
-
 async function componer(original: Buffer): Promise<Buffer> {
   // require aquí y no import arriba: si el binario de sharp no carga (Windows
   // local), cae al catch y se redirige al original. Con import(), Turbopack

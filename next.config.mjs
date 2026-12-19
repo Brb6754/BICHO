@@ -1,7 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Posts con IA (app/api/posts/imagen) pasa el logo subido a Storage por
-  // el optimizador para convertir webp → png. Solo el bucket público propio.
+  // next/image con archivos del Storage público propio. Solo ese bucket.
   images: process.env.NEXT_PUBLIC_SUPABASE_URL
     ? { remotePatterns: [new URL(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/**`)] }
     : undefined,
@@ -21,6 +20,12 @@ const nextConfig = {
   outputFileTracingIncludes: {
     // sharp (logo del pase de Google Wallet): mismo caso, binario nativo.
     "/api/wallet/logo": [
+      "./node_modules/sharp/**",
+      "./node_modules/@img/sharp-linux-x64/**",
+      "./node_modules/@img/sharp-libvips-linux-x64/**",
+    ],
+    // sharp (logo webp → png de la imagen de posts).
+    "/api/posts/imagen": [
       "./node_modules/sharp/**",
       "./node_modules/@img/sharp-linux-x64/**",
       "./node_modules/@img/sharp-libvips-linux-x64/**",

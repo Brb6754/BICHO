@@ -3,6 +3,8 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { requireTenantStaff } from '@/lib/auth/tenantStaff';
 import { isDemoSlug } from '@/lib/domains';
 import { tenantShareUrl } from '@/lib/urls';
+import { SITE_URL } from '@/lib/seo/sitio';
+import { descargar, esNuestro } from '@/lib/imagenes/logoPropio';
 import { PLATFORM_ACCENT, PLATFORM_PRIMARY, PLATFORM_SECONDARY, contrastRatio, darkenHex, readableFgRgb, withAlpha } from '@/lib/branding/colors';
 import { PLANTILLAS, TOPE, sinEmoji, type Plantilla } from '@/lib/posts/contexto';
 
@@ -20,20 +22,22 @@ export const dynamic = 'force-dynamic';
 const rgb = (triplet: string) => `rgb(${triplet.split(' ').join(',')})`;
 const campo = (q: URLSearchParams, k: string, max: number) => sinEmoji(q.get(k) ?? '').slice(0, max);
 
-async function logoDataUrl(url: string | null, origen: string): Promise<string | null> {
+async function logoDataUrl(logoUrl: string | null): Promise<string | null> {
   // Demo: ruta relativa en public/. Subidos: Storage de Supabase (https).
-  if (!url || !((url.startsWith('/') && !url.startsWith('//')) || url.startsWith('https://'))) return null;
+  if (!logoUrl) return null;
   try {
-    // satori no dibuja webp (y los logos suelen ser webp): se pide por el
-    // optimizador de Next aceptando solo png/jpeg, que lo convierte.
-    // Los remotos necesitan images.remotePatterns (next.config.mjs).
-    const r = await fetch(`${origen}/_next/image?url=${encodeURIComponent(url)}&w=256&q=75`, {
-      headers: { Accept: 'image/png,image/jpeg' },
-      signal: AbortSignal.timeout(4000),
-    });
-    const tipo = r.headers.get('content-type') ?? '';
-    if (!r.ok || !/^image\/(png|jpeg)/.test(tipo)) return null;
-    return `data:${tipo};base64,${Buffer.from(await r.arrayBuffer()).toString('base64')}`;
+    const url = new URL(logoUrl, SITE_URL);
+    if (!esNuestro(url)) return null;
+    // satori no dibuja webp (y los logos suelen ser webp): sharp lo pasa a
+    // PNG. No el optimizador de Next: sin webp en Accept convierte webp a
+    // JPEG y la transparencia sale negra. require y no import: ver
+    // app/api/wallet/logo (si el binario no carga, cae al catch).
+    const sharp = require('sharp') as typeof import('sharp').default;
+    const png = await sharp(await descargar(url), { limitInputPixels: 40_000_000 })
+      .resize(256, 256, { fit: 'inside', withoutEnlargement: true })
+      .png()
+      .toBuffer();
+    return `data:image/png;base64,${png.toString('base64')}`;
   } catch {
     return null;
   }
@@ -84,7 +88,7 @@ export async function GET(req: Request) {
   const fgS = rgb(readableFgRgb(S));
   const fgA = rgb(readableFgRgb(A));
   const link = tenantShareUrl(slug).replace(/^https?:\/\//, '');
-  const logo = await logoDataUrl(tenant.logo_url, new URL(req.url).origin);
+  const logo = await logoDataUrl(tenant.logo_url);
   const pad = historia ? 96 : 80;
   // Fondo oscuro de la marca para la plantilla de horarios (texto blanco encima).
   const oscuro = fgP === 'rgb(255,255,255)' ? P : darkenHex(P, 90);

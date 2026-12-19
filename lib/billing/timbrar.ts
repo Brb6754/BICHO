@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { buildInvoicePayload, totalEsperadoCents, type ReceptorFiscal } from '@/lib/billing/fromQuote';
 import { createInvoice } from '@/lib/billing/facturapi';
+import { PROVEEDOR_PRUEBA, PROVEEDOR_REAL, leerCredencial } from '@/lib/billing/credenciales';
 import { TOPE_TIMBRES_MES, mensajeTope } from '@/lib/billing/planes';
 import { timbresMes } from '@/lib/billing/planServer';
 import { cotizacionesConIva } from '@/lib/quotes/preciosIva';
@@ -55,12 +56,8 @@ export async function timbrarCotizacion(
     return { ok: false, error: 'El código postal del receptor debe tener 5 dígitos.' };
   }
 
-  const { data: credenciales } = await db
-    .from('tenant_billing_credentials')
-    .select('api_key, live')
-    .eq('tenant_id', tenantId)
-    .maybeSingle();
-  if (!credenciales?.api_key) return { ok: false, error: 'Este negocio todavía no está conectado para facturar.' };
+  const credencial = await leerCredencial(db, tenantId);
+  if (!credencial?.apiKey) return { ok: false, error: 'Este negocio todavía no está conectado para facturar.' };
 
   const { data: quote } = await db
     .from('quotes')
@@ -103,6 +100,8 @@ export async function timbrarCotizacion(
       contact_id: quote.contact_id ?? null,
       total_cents: esperado,
       status: 'draft',
+      // Con qué ambiente se hace: es lo que distingue una de prueba cuando el negocio ya factura de verdad.
+      provider: credencial.live ? PROVEEDOR_REAL : PROVEEDOR_PRUEBA,
     })
     .select('id')
     .single();
@@ -130,7 +129,7 @@ export async function timbrarCotizacion(
   }
 
   // ── Paso 2: timbrar ───────────────────────────────────────────
-  const res = await crear(credenciales.api_key, buildInvoicePayload(q));
+  const res = await crear(credencial.apiKey, buildInvoicePayload(q));
   if (!res.ok) {
     // El mensaje del PAC se guarda tal cual: "el código postal del receptor no coincide" es resoluble.
     await db.from('invoices').update({ status: 'error', error_message: res.message }).eq('id', reserva.id).eq('tenant_id', tenantId);
@@ -154,7 +153,9 @@ export async function timbrarCotizacion(
       error_message: totalTimbrado !== esperado ? `Total timbrado distinto al cotizado (${esperado})` : null,
     })
     .eq('id', reserva.id)
-    .eq('tenant_id', tenantId);
+    .eq('tenant_id', tenantId)
+    // Si era de prueba y mientras tanto se activaron las reales, ya se soltó: no vuelve a ocupar el lugar.
+    .eq('status', 'draft');
 
   // Datos fiscales a la ficha del contacto, solo si no tenía RFC (no se
   // pisa lo que una persona curó; un cliente puede facturar a dos razones sociales).

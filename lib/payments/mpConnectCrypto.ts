@@ -1,9 +1,11 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
-// Cifrado de los tokens OAuth de Mercado Pago de cada negocio antes de
-// guardarlos en tenant_mp_connections. Con esos tokens se cobra a nombre
-// del negocio: una fuga de la tabla sin la llave (MP_TOKEN_ENC_KEY, solo
-// en Vercel) no sirve de nada.
+// Cifrado de los secretos de cada negocio antes de guardarlos: los tokens
+// OAuth de Mercado Pago (tenant_mp_connections) y la llave de Facturapi
+// (tenant_billing_credentials). Con ellos se cobra o se factura a nombre
+// del negocio: una fuga de la tabla sin la llave no sirve de nada. La
+// llave es MP_TOKEN_ENC_KEY (solo en Vercel); el nombre es de cuando solo
+// la usaba Mercado Pago, y cambiarlo dejaría ilegible lo ya guardado.
 //
 // AES-256-GCM, IV aleatorio de 12 bytes por cifrado, formato versionado
 // `v1:<iv>:<tag>:<ct>` en base64url — la versión deja rotar el esquema

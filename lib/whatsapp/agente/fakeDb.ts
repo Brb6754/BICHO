@@ -77,6 +77,7 @@ export function fakeDb(
       insert: (p: Row | Row[]) => ((op = 'insert'), (payload = p), q),
       update: (p: Row) => ((op = 'update'), (payload = p), q),
       eq: (c: string, v: unknown) => (filtros.push((r) => r[c] === v), q),
+      neq: (c: string, v: unknown) => (filtros.push((r) => r[c] !== v), q),
       gt: (c: string, v: string) => (filtros.push((r) => r[c] != null && String(r[c]) > v), q),
       gte: (c: string, v: string) => (filtros.push((r) => r[c] != null && String(r[c]) >= v), q),
       lt: (c: string, v: string) => (filtros.push((r) => r[c] != null && String(r[c]) < v), q),

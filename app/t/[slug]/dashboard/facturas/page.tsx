@@ -1,6 +1,7 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Plus, ReceiptText } from 'lucide-react';
+import { Plus, ReceiptText, Settings2 } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireTenantStaff } from '@/lib/auth/tenantStaff';
 import { productosDe } from '@/lib/products';
@@ -8,7 +9,8 @@ import { PageHeader } from '@/components/tenant-dash/PageHeader';
 import { HelpTip } from '@/components/tenant-dash/ui/HelpTip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FacturasLista } from './FacturasLista';
-import { PasosConectar } from './PasosConectar';
+import { AvisoPrueba, CargandoConexion, Conexion } from './conexion/Conexion';
+import { esFacturaReal, leerCredencial } from '@/lib/billing/credenciales';
 import { longDate } from '@/lib/dates/tenantTime';
 
 export const dynamic = 'force-dynamic';
@@ -25,12 +27,12 @@ export default async function FacturasPage({ params }: { params: Promise<{ slug:
   const productos = await productosDe(slug);
   if (!productos.facturacion) redirect('/dashboard');
 
-  const { tenantId, timezone } = await requireTenantStaff(slug);
+  const { tenantId, timezone, role } = await requireTenantStaff(slug);
   const db = createAdminClient();
 
   const { data: facturas, error } = await db
     .from('invoices')
-    .select('id, uuid_fiscal, serie, folio, receptor_nombre, receptor_rfc, total_cents, status, stamped_at, created_at')
+    .select('id, uuid_fiscal, serie, folio, receptor_nombre, receptor_rfc, total_cents, status, provider, stamped_at, created_at')
     .eq('tenant_id', tenantId)
     .order('created_at', { ascending: false })
     .limit(50);
@@ -51,13 +53,9 @@ export default async function FacturasPage({ params }: { params: Promise<{ slug:
     );
   }
 
-  const { data: enlace } = await db
-    .from('tenant_billing_credentials')
-    .select('organization_id, live')
-    .eq('tenant_id', tenantId)
-    .maybeSingle();
-
-  const conectado = Boolean(enlace?.organization_id);
+  const cred = await leerCredencial(db, tenantId);
+  const conectado = Boolean(cred?.apiKey);
+  const live = cred?.live === true;
   const botonNueva = (texto: string) => (
     <Link
       href="/dashboard/facturas/nueva"
@@ -82,16 +80,25 @@ export default async function FacturasPage({ params }: { params: Promise<{ slug:
         action={conectado ? botonNueva('Hacer una factura') : undefined}
       />
 
-      {/* Antes que la lista: si el negocio no está conectado, no hay nada
-          que listar y lo único útil es decirle, paso a paso, qué le falta. */}
-      {!conectado ? (
-        <PasosConectar />
-      ) : !enlace?.live ? (
-        <p className="mt-8 rounded-2xl bg-warning-soft p-4 text-sm leading-relaxed text-ink ring-1 ring-border">
-          <strong className="font-semibold">Estás en modo de prueba.</strong> Las facturas que hagas aquí no valen ante el
-          SAT: sirven para practicar, no para dárselas a un cliente.
-        </p>
-      ) : null}
+      {conectado && !live && <AvisoPrueba />}
+
+      {/* Antes que la lista: mientras no facture de verdad, lo más útil es
+          decirle, paso a paso, qué le falta. */}
+      {!live ? (
+        <Suspense fallback={<CargandoConexion />}>
+          <Conexion slug={slug} tenantId={tenantId} role={role} />
+        </Suspense>
+      ) : (
+        role === 'owner' && (
+          <Link
+            href="/dashboard/facturas/conexion"
+            className="mt-4 inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-ink underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
+            <Settings2 className="h-4 w-4" aria-hidden="true" />
+            Mis datos del SAT y mi sello digital
+          </Link>
+        )
+      )}
 
       {facturas && facturas.length > 0 ? (
         <FacturasLista
@@ -104,6 +111,7 @@ export default async function FacturasPage({ params }: { params: Promise<{ slug:
             fecha: f.stamped_at ? longDate(f.stamped_at, timezone) : null,
             totalCents: f.total_cents,
             status: f.status,
+            prueba: !esFacturaReal(f.provider),
           }))}
         />
       ) : (

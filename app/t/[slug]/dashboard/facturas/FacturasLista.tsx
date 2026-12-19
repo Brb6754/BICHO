@@ -19,6 +19,8 @@ export type FacturaFila = {
   fecha: string | null;
   totalCents: number;
   status: string;
+  /** Hecha en modo de prueba: sin validez fiscal. */
+  prueba: boolean;
 };
 
 const ESTADO: Record<string, { texto: string; tono: TonoChip; grupo: Filtro }> = {
@@ -70,7 +72,11 @@ export function FacturasLista({ facturas }: { facturas: FacturaFila[] }) {
                     {[f.folio ? `Folio ${f.folio}` : null, f.rfc, f.fecha].filter(Boolean).join(' · ')}
                   </p>
                 </div>
-                <Chip tono={e.tono}>{e.texto}</Chip>
+                <div className="flex flex-col items-end gap-1.5">
+                  {/* Al activar las reales, las de prueba quedan canceladas para soltar su cotización; a ella le basta «De prueba». */}
+                  {!(f.prueba && f.status === 'cancelled') && <Chip tono={e.tono}>{e.texto}</Chip>}
+                  {f.prueba && <Chip tono="warning">De prueba</Chip>}
+                </div>
               </div>
               <p className="mt-4 text-[2.25rem] font-bold leading-none tracking-tight tabular-nums text-ink">
                 {formatMoney(f.totalCents)}

@@ -1,6 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import { inicioDeMes } from '@/lib/posts/contexto';
 import { updatePreapprovalAmount } from '@/lib/payments/mercadopago';
+import { PROVEEDOR_PRUEBA } from './credenciales';
 import { CUPO_FUNDADOR, banderasDelPlan, precioMensual, type PlanId } from './planes';
 
 // La parte con base de datos de los planes (lib/billing/planes.ts es la
@@ -67,13 +68,14 @@ export async function registrarPreguntaCopiloto(tenantId: string, userId: string
   if (error && !faltaTabla(error)) console.error(`[copiloto] registro falló code=${error.code}`);
 }
 
-/** Facturas timbradas este mes (las canceladas también gastaron su timbre). */
+/** Facturas timbradas este mes (las canceladas también gastaron su timbre; las de prueba, no). */
 export async function timbresMes(tenantId: string, timezone: string | null, admin: Admin = createAdminClient()): Promise<number> {
   const { count, error } = await admin
     .from('invoices')
     .select('id', { count: 'exact', head: true })
     .eq('tenant_id', tenantId)
     .in('status', ['stamped', 'cancelled'])
+    .neq('provider', PROVEEDOR_PRUEBA)
     .gte('stamped_at', inicioDeMes(new Date(), timezone));
   if (faltaTabla(error)) return 0;
   if (error) throw new Error(`No se pudo contar las facturas del mes: ${error.message}`);

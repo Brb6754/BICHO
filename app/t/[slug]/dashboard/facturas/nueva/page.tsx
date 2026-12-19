@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
@@ -8,7 +9,8 @@ import { PageHeader } from '@/components/tenant-dash/PageHeader';
 import { cotizacionesConIva } from '@/lib/quotes/preciosIva';
 import { computeTotals, formatMoney, formatFolio } from '@/lib/quotes/totals';
 import { NuevaFacturaForm, type CotizacionFacturable } from '../NuevaFacturaForm';
-import { PasosConectar } from '../PasosConectar';
+import { AvisoPrueba, CargandoConexion, Conexion } from '../conexion/Conexion';
+import { leerCredencial } from '@/lib/billing/credenciales';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,14 +33,10 @@ export default async function NuevaFacturaPage({
   const productos = await productosDe(slug);
   if (!productos.facturacion) redirect('/dashboard');
 
-  const { tenantId } = await requireTenantStaff(slug);
+  const { tenantId, role } = await requireTenantStaff(slug);
   const db = createAdminClient();
 
-  const { data: credenciales } = await db
-    .from('tenant_billing_credentials')
-    .select('api_key, live')
-    .eq('tenant_id', tenantId)
-    .maybeSingle();
+  const cred = await leerCredencial(db, tenantId);
 
   const { data: quotes } = await db
     .from('quotes')
@@ -88,22 +86,21 @@ export default async function NuevaFacturaPage({
       <div className="mt-2">
         <PageHeader
           title="Hacer una factura"
-          description="Tres pasos y queda registrada en el SAT."
+          description={cred?.live ? 'Tres pasos y queda registrada en el SAT.' : 'Se hace en tres pasos.'}
         />
       </div>
 
-      {!credenciales?.api_key ? (
-        <PasosConectar />
+      {!cred?.apiKey ? (
+        <Suspense fallback={<CargandoConexion />}>
+          <Conexion slug={slug} tenantId={tenantId} role={role} />
+        </Suspense>
       ) : (
-        <div className="mt-8 flex flex-col gap-5">
-          {!credenciales.live && (
-            <p className="rounded-2xl bg-warning-soft px-4 py-3 text-sm text-ink ring-1 ring-border">
-              <strong className="font-semibold">Estás en modo de prueba.</strong> Esta factura no vale ante
-              el SAT: sirve para practicar, no para dársela a un cliente.
-            </p>
-          )}
-          <NuevaFacturaForm slug={slug} cotizaciones={facturables} preseleccion={cotizacion} />
-        </div>
+        <>
+          {!cred.live && <AvisoPrueba />}
+          <div className="mt-5">
+            <NuevaFacturaForm slug={slug} cotizaciones={facturables} preseleccion={cotizacion} prueba={!cred.live} />
+          </div>
+        </>
       )}
     </div>
   );

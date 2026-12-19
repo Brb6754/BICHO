@@ -89,10 +89,13 @@ export function NuevaFacturaForm({
   slug,
   cotizaciones,
   preseleccion,
+  prueba,
 }: {
   slug: string;
   cotizaciones: CotizacionFacturable[];
   preseleccion?: string;
+  /** El negocio todavía no activa las facturas reales. */
+  prueba: boolean;
 }) {
   const router = useRouter();
   const inicial = cotizaciones.some((c) => c.id === preseleccion) ? preseleccion! : (cotizaciones[0]?.id ?? '');
@@ -184,11 +187,13 @@ export function NuevaFacturaForm({
             <Check className="h-9 w-9" strokeWidth={3} aria-hidden="true" />
           </span>
         </span>
-        <p className="mt-4 text-[1.5rem] font-bold tracking-tight text-ink">Factura hecha</p>
+        <p className="mt-4 text-[1.5rem] font-bold tracking-tight text-ink">{prueba ? 'Factura de prueba hecha' : 'Factura hecha'}</p>
         <p className="mt-1 text-[2.5rem] font-bold leading-none tabular-nums text-ink">
           {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(exito.total / 100)}
         </p>
-        <p className="mt-2 text-[15px] text-muted">El SAT ya la tiene registrada.</p>
+        <p className="mt-2 text-[15px] text-muted">
+          {prueba ? 'Fue de prueba: no tiene validez fiscal y el SAT no la registró.' : 'El SAT ya la tiene registrada.'}
+        </p>
         {/* div y no p: HelpTip trae un popover (div) y un div dentro de
             un p rompe la hidratación de esta pantalla de éxito. */}
         {exito.uuid && (
@@ -440,7 +445,9 @@ export function NuevaFacturaForm({
                   </div>
                 </dl>
                 <p className="mt-3 text-[16px] font-medium leading-relaxed text-ink/80">
-                  Ya hecha no se puede cambiar; si algo sale mal, se cancela y se hace otra.
+                  {prueba
+                    ? 'Es de prueba: no se registra en el SAT.'
+                    : 'Ya hecha no se puede cambiar; si algo sale mal, se cancela y se hace otra.'}
                 </p>
               </div>
             )}

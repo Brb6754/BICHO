@@ -3635,13 +3635,16 @@ experiencia vive en bicho y la emisión pasa por su API.
   navegador). Vive en `tenant_billing_credentials`, RLS sin policies.
 - **Dos niveles de llave**: `sk_test_`/`sk_live_` son POR ORGANIZACIÓN y
   solo facturan; dar de alta organizaciones necesita la `sk_user_` de la
-  cuenta. Los endpoints de Organizations **no se escribieron** porque la
-  documentación se trunca y no se pudieron verificar — preferible un
-  hueco marcado que código contra un endpoint recordado.
+  cuenta (`FACTURAPI_USER_KEY`, solo en `lib/billing/organizacion.ts`).
+  Cada dueño conecta su negocio en `facturas/conexion/`. La llave del
+  negocio se guarda cifrada y se lee SOLO con `leerCredencial`.
+- **`invoices.provider` dice con qué ambiente se hizo**: `facturapi_test`
+  o `facturapi_live`; el `facturapi` pelón es de antes y cuenta como
+  prueba. Al activar las reales, las de prueba pasan a `cancelled` para
+  que el índice de db/036 deje facturar esa cotización de verdad.
 - Facturapi expone `pending_steps` por organización (datos fiscales,
-  CSD, **Carta Manifiesto**). Ese tercer paso probablemente no se pueda
-  completar dentro de bicho; hay que confirmarlo antes de prometer «todo
-  sin salir de aquí».
+  CSD, **Carta Manifiesto**). La carta se firma en la página de Facturapi
+  con la e.firma, que nunca pasa por bicho: la pantalla solo enlaza.
 
 **Cuatro ajustes del panel, todos con la misma forma defensiva** (columna
 nueva en su propia consulta o `select('*')`, y reintento sin la columna

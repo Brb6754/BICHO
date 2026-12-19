@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { downloadInvoiceFile } from '@/lib/billing/facturapi';
+import { leerCredencial } from '@/lib/billing/credenciales';
 import { timbrarCotizacion } from '@/lib/billing/timbrar';
 import { formatFolio } from '@/lib/quotes/totals';
 import { enviarDocumento } from '@/lib/whatsapp/media';
@@ -67,12 +68,13 @@ export async function timbrarYEnviar(
 
   let enviado = false;
   if (opts.phoneNumberId && quote.whatsapp_telefono) {
-    const { data: cred } = await db.from('tenant_billing_credentials').select('api_key').eq('tenant_id', tenantId).maybeSingle();
-    if (cred?.api_key) {
-      const nombre = `factura-${formatFolio(quote.folio)}`;
-      const [pdf, xml] = await Promise.all([descargar(cred.api_key, r.providerId, 'pdf'), descargar(cred.api_key, r.providerId, 'xml')]);
+    const cred = await leerCredencial(db, tenantId);
+    if (cred?.apiKey) {
+      const { apiKey } = cred;
+      const nombre = `${cred.live ? '' : 'PRUEBA-'}factura-${formatFolio(quote.folio)}`;
+      const [pdf, xml] = await Promise.all([descargar(apiKey, r.providerId, 'pdf'), descargar(apiKey, r.providerId, 'xml')]);
       const envios = await Promise.all([
-        pdf.ok ? enviarDoc(opts.phoneNumberId, quote.whatsapp_telefono, { bytes: pdf.data, mime: 'application/pdf', filename: `${nombre}.pdf`, caption: 'Tu factura' }) : null,
+        pdf.ok ? enviarDoc(opts.phoneNumberId, quote.whatsapp_telefono, { bytes: pdf.data, mime: 'application/pdf', filename: `${nombre}.pdf`, caption: cred.live ? 'Tu factura' : 'Factura de PRUEBA: no tiene validez fiscal' }) : null,
         // shortcut: WhatsApp no acepta text/xml como documento; va como text/plain con nombre .xml. Si Meta lo rechaza, mandar el XML por correo.
         xml.ok ? enviarDoc(opts.phoneNumberId, quote.whatsapp_telefono, { bytes: xml.data, mime: 'text/plain', filename: `${nombre}.xml` }) : null,
       ]);

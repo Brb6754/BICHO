@@ -11,11 +11,10 @@
 //                                        substitution opcional)
 // El folio fiscal llega en el campo `uuid` de la factura.
 //
-// Lo que NO está verificado y por eso no está escrito: los endpoints de
-// Organizations (alta del negocio, carga del sello, llaves por
-// organización). Se leen de la documentación antes de escribirlos — en
-// esta misma sesión ya pagamos el costo de codificar contra un endpoint
-// recordado de memoria en vez de leído.
+// Organizations (alta del negocio, datos fiscales, sello, logo y llaves):
+// verificados el 2026-12-16 contra la especificación OpenAPI oficial
+// (docs.facturapi.io). Nunca se han llamado con una cuenta real. Usan la
+// llave de la CUENTA (sk_user_…), no la de un negocio: ver organizacion.ts.
 
 const BASE = 'https://www.facturapi.io/v2';
 
@@ -39,19 +38,23 @@ async function call<T>(
   apiKey: string,
   method: string,
   path: string,
-  body?: unknown
+  body?: unknown,
+  timeoutMs?: number
 ): Promise<FacturapiResult<T>> {
+  const multipart = body instanceof FormData;
   try {
     const res = await fetch(`${BASE}${path}`, {
       method,
+      signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
       headers: {
         // La llave decide el ambiente (prueba o producción) Y la
         // organización que emite. No hay un parámetro de tenant: el
         // tenant ES la llave.
         Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
+        // En multipart el Content-Type (con su boundary) lo pone fetch.
+        ...(multipart ? {} : { 'Content-Type': 'application/json' }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : multipart ? body : JSON.stringify(body),
       cache: 'no-store',
     });
 
@@ -70,7 +73,16 @@ async function call<T>(
       return { ok: false, status: res.status, message };
     }
 
-    return { ok: true, data: (await res.json()) as T };
+    // JSON.parse cita el texto recibido en su error, y aquí ese texto puede
+    // ser una llave: el error nunca sale de este bloque.
+    const texto = await res.text();
+    try {
+      return { ok: true, data: JSON.parse(texto) as T };
+    } catch {
+      // La doc no aclara si las llaves llegan como string JSON o texto pelón.
+      if (/^sk_(test|live)_\S+$/.test(texto.trim())) return { ok: true, data: texto.trim() as T };
+      return { ok: false, status: res.status, message: 'Facturapi contestó algo que no entendimos.' };
+    }
   } catch (e) {
     // Sin red o con Facturapi caído. No se lanza: quien llama decide qué
     // enseñar, y una factura fallida nunca debe tumbar la pantalla desde
@@ -133,3 +145,64 @@ export async function downloadInvoiceFile(
     return { ok: false, status: 0, message: e instanceof Error ? e.message : 'No se pudo conectar.' };
   }
 }
+
+// ── Organizaciones ──────────────────────────────────────────────────
+// `userKey` es la llave de la cuenta de bicho (sk_user_…): manda sobre
+// TODOS los negocios. Solo la usa lib/billing/organizacion.ts.
+
+/** Con límite de tiempo, al revés que timbrar: abortar un timbrado a medias invita a duplicar el CFDI. */
+const TIMEOUT_ORG_MS = 15_000;
+
+export type DatosLegales = {
+  name: string;
+  legal_name: string;
+  tax_system: string;
+  phone?: string;
+  support_email?: string;
+  address: Partial<Record<'street' | 'exterior' | 'interior' | 'neighborhood' | 'city' | 'municipality' | 'state', string>> & { zip: string };
+};
+
+export type Organizacion = {
+  id: string;
+  is_production_ready?: boolean;
+  pending_steps?: { type: string; description?: string }[];
+  /** `tax_id` (el RFC) no se manda: Facturapi lo lee del sello digital. */
+  legal?: Partial<DatosLegales> & { tax_id?: string | null };
+  certificate?: { has_certificate?: boolean; expires_at?: string | null };
+};
+
+const org = (id: string) => `/organizations/${encodeURIComponent(id)}`;
+
+export const createOrganization = (userKey: string, name: string) =>
+  call<Organizacion>(userKey, 'POST', '/organizations', { name }, TIMEOUT_ORG_MS);
+
+export const searchOrganizations = (userKey: string, q: string) =>
+  call<{ data?: Organizacion[] }>(userKey, 'GET', `/organizations?${new URLSearchParams({ q })}`, undefined, TIMEOUT_ORG_MS);
+
+export const getOrganization = (userKey: string, id: string) =>
+  call<Organizacion>(userKey, 'GET', org(id), undefined, TIMEOUT_ORG_MS);
+
+export const updateOrganizationLegal = (userKey: string, id: string, datos: DatosLegales) =>
+  call<Organizacion>(userKey, 'PUT', `${org(id)}/legal`, datos, TIMEOUT_ORG_MS);
+
+/** Sube o reemplaza el sello digital. El archivo y su contraseña solo pasan por aquí: no se guardan ni se registran. */
+export function uploadOrganizationCertificate(userKey: string, id: string, sello: { cer: BlobPart; key: BlobPart; password: string }) {
+  const fd = new FormData();
+  fd.set('cer', new Blob([sello.cer]), 'sello.cer');
+  fd.set('key', new Blob([sello.key]), 'sello.key');
+  fd.set('password', sello.password);
+  return call<Organizacion>(userKey, 'PUT', `${org(id)}/certificate`, fd, TIMEOUT_ORG_MS);
+}
+
+export function uploadOrganizationLogo(userKey: string, id: string, logo: { bytes: BlobPart; mime: 'image/jpeg' | 'image/png' }) {
+  const fd = new FormData();
+  fd.set('file', new Blob([logo.bytes], { type: logo.mime }), logo.mime === 'image/png' ? 'logo.png' : 'logo.jpg');
+  return call<Organizacion>(userKey, 'PUT', `${org(id)}/logo`, fd, TIMEOUT_ORG_MS);
+}
+
+export const getTestApiKey = (userKey: string, id: string) =>
+  call<string>(userKey, 'GET', `${org(id)}/apikeys/test`, undefined, TIMEOUT_ORG_MS);
+
+/** Crea una llave real NUEVA cada vez (no invalida las anteriores) y Facturapi la enseña solo esta vez. */
+export const createLiveApiKey = (userKey: string, id: string) =>
+  call<string>(userKey, 'PUT', `${org(id)}/apikeys/live`, undefined, TIMEOUT_ORG_MS);
